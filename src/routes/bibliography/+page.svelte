@@ -4,6 +4,7 @@
 	import { QUERIES, TRANSFORMATIONS } from '$lib/data/operations.js';
 	import { allReferences, getGlobalRefNumber } from '$lib/data/references.js';
 	import type { KCReference } from '$lib/types.js';
+	import { plainLanguageName } from '$lib/utils/language-id.js';
 
 	type SortMode = 'alpha' | 'year';
 	type ClaimKind = 'query' | 'transformation' | 'edge';
@@ -76,7 +77,7 @@
 					targetName,
 					href: `/#edge/${sourceId}/${targetId}`,
 					status: relation.status,
-					title: `Open ${sourceName} -> ${targetName} on the map`
+					title: `Open ${plainLanguageName(sourceName)} → ${plainLanguageName(targetName)} on the map`
 				};
 
 				for (const refId of refIds) {
@@ -99,7 +100,7 @@
 					operationCode: opDef.code,
 					href: `/#op/${language.id}/${safeKey}`,
 					status: support.complexity ?? 'unknown-to-us',
-					title: `Open ${language.name}: ${opDef.code} on the map`
+					title: `Open ${plainLanguageName(language.name)}: ${opDef.code} on the map`
 				};
 
 				for (const refId of support.refs) {
@@ -121,7 +122,7 @@
 					operationCode: opDef.code,
 					href: `/#op/${language.id}/${safeKey}`,
 					status: support.complexity ?? 'unknown-to-us',
-					title: `Open ${language.name}: ${opDef.code} on the map`
+					title: `Open ${plainLanguageName(language.name)}: ${opDef.code} on the map`
 				};
 
 				for (const refId of support.refs) {

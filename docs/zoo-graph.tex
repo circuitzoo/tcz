@@ -13,6 +13,7 @@
 \begin{document}
 \section*{Tractable Circuit Zoo Graph}
 \begin{center}
+\resizebox{\linewidth}{!}{%
 % -----------------------------------------------------------------------------
 % HOW TO INCLUDE THIS EXPORT IN A PAPER
 % This file is a LaTeX fragment, not a standalone document.
@@ -36,63 +37,64 @@
 \providecommand{\langfam}[2]{\textbf{#1$_{#2}$}}
 \tikzset{
   tcz export node/.style={ellipse, draw=black!35, fill=white, minimum width=10mm, minimum height=7.5mm, inner xsep=3.5pt, inner ysep=2pt, align=center, font=\small\bfseries},
-  tcz export edge/.style={draw=black!55, line width=.55pt}
+  tcz export edge/.style={draw=black!55, line width=.55pt, rounded corners=2pt}
 }
 \begin{tikzpicture}
-\node[tcz export node] (tczn1) at (13.936,9.2) {\langref{NNF}};
-\node[tcz export node] (tczn2) at (12.016,8.05) {\langref{DNNF}};
-\node[tcz export node] (tczn3) at (12.016,5.75) {\langref{nFBDD}};
-\node[tcz export node] (tczn4) at (9.385,6.9) {\langfam{SDNNF}{T}};
-\node[tcz export node] (tczn5) at (8.888,8.05) {\langref{d-DNNF}};
-\node[tcz export node] (tczn6) at (9.385,3.45) {\langfam{nOBDD}{<}};
-\node[tcz export node] (tczn7) at (8.959,5.75) {\langref{uFBDD}};
-\node[tcz export node] (tczn8) at (5.972,6.9) {\langfam{d-SDNNF}{T}};
-\node[tcz export node] (tczn9) at (6.527,8.05) {\langref{dec-DNNF}};
-\node[tcz export node] (tczn10) at (5.972,5.75) {\langref{FBDD}};
-\node[tcz export node] (tczn11) at (5.83,3.45) {\langfam{uOBDD}{<}};
-\node[tcz export node] (tczn12) at (0,5.75) {\langfam{SDD}{T}};
-\node[tcz export node] (tczn13) at (0.995,4.6) {\langfam{cSDD}{T}};
-\node[tcz export node] (tczn14) at (2.986,6.9) {\langfam{dec-SDNNF}{T}};
-\node[tcz export node] (tczn15) at (2.702,3.45) {\langfam{OBDD}{<}};
-\node[tcz export node] (tczn16) at (2.71,4.6) {\langfam{TDD}{T}};
-\node[tcz export node] (tczn17) at (15.5,5.75) {\langref{CNF}};
-\node[tcz export node] (tczn18) at (15.5,4.6) {\langref{PI}};
-\node[tcz export node] (tczn19) at (9.385,2.3) {\langref{DNF}};
-\node[tcz export node] (tczn20) at (9.385,1.15) {\langref{IP}};
+\node[tcz export node] (tczn1) at (13.936,13.2) {\langref{NNF}};
+\node[tcz export node] (tczn2) at (12.427,11.55) {\langref{DNNF}};
+\node[tcz export node] (tczn3) at (12.016,8.25) {\langref{nFBDD}};
+\node[tcz export node] (tczn4) at (10.086,9.9) {\langfam{SDNNF}{T}};
+\node[tcz export node] (tczn5) at (9.777,11.55) {\langref{d-DNNF}};
+\node[tcz export node] (tczn6) at (9.385,4.95) {\langfam{nOBDD}{<}};
+\node[tcz export node] (tczn7) at (8.959,8.25) {\langref{uFBDD}};
+\node[tcz export node] (tczn8) at (6.836,9.9) {\langfam{d-SDNNF}{T}};
+\node[tcz export node] (tczn9) at (6.527,11.55) {\langref{dec-DNNF}};
+\node[tcz export node] (tczn10) at (5.972,8.25) {\langref{FBDD}};
+\node[tcz export node] (tczn11) at (5.83,4.95) {\langfam{uOBDD}{<}};
+\node[tcz export node] (tczn12) at (0,8.25) {\langfam{SDD}{T}};
+\node[tcz export node] (tczn13) at (0.995,6.6) {\langfam{cSDD}{T}};
+\node[tcz export node] (tczn14) at (2.986,9.9) {\langfam{dec-SDNNF}{T}};
+\node[tcz export node] (tczn15) at (2.702,4.95) {\langfam{OBDD}{<}};
+\node[tcz export node] (tczn16) at (3.495,6.6) {\langfam{TDD}{T}};
+\node[tcz export node] (tczn17) at (15.5,8.25) {\langref{CNF}};
+\node[tcz export node] (tczn18) at (15.5,6.6) {\langref{PI}};
+\node[tcz export node] (tczn19) at (9.385,3.3) {\langref{DNF}};
+\node[tcz export node] (tczn20) at (9.385,1.65) {\langref{IP}};
 \node[tcz export node] (tczn21) at (9.385,0) {\langref{MODS}};
 \draw[tcz export edge, {Stealth}-{Square}] (tczn17) -- (tczn21);
 \draw[tcz export edge, {Stealth}-{Square}] (tczn1) -- (tczn17);
 \draw[tcz export edge, {Square}-{Stealth}] (tczn18) -- (tczn17);
 \draw[tcz export edge, {Stealth}-{Square}] (tczn5) -- (tczn8);
 \draw[tcz export edge, {Stealth}-{Square}] (tczn2) -- (tczn5);
-\draw[tcz export edge, {Bar}-{Stealth}] (tczn7) -- (tczn5);
+\draw[tcz export edge, {Bar}-{Stealth}] (tczn7) -- (8.646,9.31) -- (8.646,10.49) -- (tczn5);
 \draw[tcz export edge, {Stealth}-{Square}] (tczn5) -- (tczn9);
 \draw[tcz export edge, {Stealth}-{Bar}] (tczn8) -- (tczn12);
 \draw[tcz export edge, {Stealth}-{Square}] (tczn4) -- (tczn8);
 \draw[tcz export edge, {Square}-{Stealth}] (tczn14) -- (tczn8);
-\draw[tcz export edge, {Bar}-{Stealth}] (tczn11) -- (tczn8);
+\draw[tcz export edge, {Bar}-{Stealth}] (tczn11) -- (7.112,7.66) -- (tczn8);
 \draw[tcz export edge, {Stealth}-{Square}] (tczn19) -- (tczn20);
 \draw[tcz export edge, {Square}-{Stealth}] (tczn19) -- (tczn6);
 \draw[tcz export edge, {Bar}-{Stealth}] (tczn3) -- (tczn2);
 \draw[tcz export edge, {Square}-{Stealth}] (tczn2) -- (tczn1);
 \draw[tcz export edge, {Stealth}-{Square}] (tczn2) -- (tczn4);
-\draw[tcz export edge, {Stealth}-{Square}] (tczn10) -- (tczn15);
+\draw[tcz export edge, {Stealth}-{Square}] (tczn10) -- (4.635,6.01) -- (tczn15);
 \draw[tcz export edge, {Stealth}-{Square}] (tczn7) -- (tczn10);
-\draw[tcz export edge, {Bar}-{Stealth}] (tczn10) -- (tczn9);
+\draw[tcz export edge, {Bar}-{Stealth}] (tczn10) -- (5.096,9.31) -- (5.096,10.49) -- (tczn9);
 \draw[tcz export edge, {Stealth}-{Square}] (tczn20) -- (tczn21);
 \draw[tcz export edge, {Stealth}-{Square}] (tczn15) -- (tczn21);
 \draw[tcz export edge, {Stealth}-{Square}] (tczn3) -- (tczn7);
 \draw[tcz export edge, {Stealth}-{Square}] (tczn3) -- (tczn6);
 \draw[tcz export edge, {Stealth}-{Bar}] (tczn16) -- (tczn15);
-\draw[tcz export edge, {Stealth}-{Bar}] (tczn14) -- (tczn15);
+\draw[tcz export edge, {Stealth}-{Bar}] (tczn14) -- (2.285,7.19) -- (tczn15);
 \draw[tcz export edge, {Stealth}-{Square}] (tczn13) -- (tczn15);
 \draw[tcz export edge, {Stealth}-{Square}] (tczn11) -- (tczn15);
 \draw[tcz export edge, {Square[open]}-{Stealth}] (tczn13) -- (tczn12);
-\draw[tcz export edge, {Stealth}-{Bar}] (tczn4) -- (tczn6);
+\draw[tcz export edge, {Stealth}-{Bar}] (tczn4) -- (10.249,7.66) -- (tczn6);
 \draw[tcz export edge, {Square}-{Stealth}] (tczn11) -- (tczn7);
 \draw[tcz export edge, -{Stealth}] (tczn16) -- (tczn12);
 \draw[tcz export edge, {Square}-{Stealth}] (tczn14) -- (tczn9);
 \draw[tcz export edge, {Square}-{Stealth}] (tczn11) -- (tczn6);
 \end{tikzpicture}
+}
 \end{center}
 \end{document}

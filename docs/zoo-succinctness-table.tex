@@ -37,9 +37,13 @@
 \providecommand{\TCZCellNoPolyUnknownQuasiConditional}{\ensuremath{\not\leq_p^{\ast}\;\leq_q^{?}}}
 \providecommand{\TCZCellNoPolyQuasi}{\ensuremath{\not\leq_p\;\leq_q}}
 \providecommand{\TCZCellNoPolyQuasiConditional}{\ensuremath{\not\leq_p^{\ast}\;\leq_q}}
+\providecommand{\TCZCellNoPolyQuasiQuasiConditional}{\ensuremath{\not\leq_p\;\leq_q^{\ast}}}
+\providecommand{\TCZCellNoPolyQuasiBothConditional}{\ensuremath{\not\leq_p^{\ast}\;\leq_q^{\ast}}}
 \providecommand{\TCZCellUnknownPolyQuasi}{\ensuremath{\leq_p^{?}\;\leq_q}}
+\providecommand{\TCZCellUnknownPolyQuasiConditional}{\ensuremath{\leq_p^{?}\;\leq_q^{\ast}}}
 \providecommand{\TCZCellUnknownBoth}{\ensuremath{?}}
 \providecommand{\TCZCellNoQuasi}{\ensuremath{\not\leq_q}}
+\providecommand{\TCZCellNoQuasiConditional}{\ensuremath{\not\leq_q^{\ast}}}
 \providecommand{\TCZCellPolyCollapsed}{\ensuremath{\leq}}
 \providecommand{\TCZCellPolyCollapsedConditional}{\ensuremath{\leq^{\ast}}}
 \providecommand{\TCZCellNotPolyCollapsed}{\ensuremath{\not\leq}}
@@ -51,9 +55,14 @@
 \providecommand{\TCZOperationNoPolyConditional}{\ensuremath{\circ}}
 \providecommand{\TCZOperationUnknown}{\ensuremath{?}}
 \begin{center}
+\small
+Rows are targets and columns are sources.\par\smallskip
+The subscripts $p$ and $q$ denote polynomial and quasipolynomial size. A slash rules out the bound, $?$ marks an open bound, and $\ast$ marks a conditional bound.
+\par\medskip
 \scriptsize
+\renewcommand{\arraystretch}{1.15}
 \setlength{\tabcolsep}{3pt}
-\resizebox{\textwidth}{!}{%
+\resizebox{\linewidth}{!}{%
 \begin{tabular}{lccccccccccccccccccccc}
  & \rotatebox{90}{\langref{NNF}} & \rotatebox{90}{\langref{DNNF}} & \rotatebox{90}{\langref{nFBDD}} & \rotatebox{90}{\langfam{SDNNF}{T}} & \rotatebox{90}{\langref{d-DNNF}} & \rotatebox{90}{\langfam{nOBDD}{<}} & \rotatebox{90}{\langref{uFBDD}} & \rotatebox{90}{\langfam{d-SDNNF}{T}} & \rotatebox{90}{\langref{dec-DNNF}} & \rotatebox{90}{\langref{FBDD}} & \rotatebox{90}{\langfam{uOBDD}{<}} & \rotatebox{90}{\langfam{SDD}{T}} & \rotatebox{90}{\langfam{cSDD}{T}} & \rotatebox{90}{\langfam{dec-SDNNF}{T}} & \rotatebox{90}{\langfam{OBDD}{<}} & \rotatebox{90}{\langfam{TDD}{T}} & \rotatebox{90}{\langref{CNF}} & \rotatebox{90}{\langref{PI}} & \rotatebox{90}{\langref{DNF}} & \rotatebox{90}{\langref{IP}} & \rotatebox{90}{\langref{MODS}} \\ \hline
 \langref{NNF} & \ensuremath{=} & \TCZCellPoly & \TCZCellPoly & \TCZCellPoly & \TCZCellPoly & \TCZCellPoly & \TCZCellPoly & \TCZCellPoly & \TCZCellPoly & \TCZCellPoly & \TCZCellPoly & \TCZCellPoly & \TCZCellPoly & \TCZCellPoly & \TCZCellPoly & \TCZCellPoly & \TCZCellPoly & \TCZCellPoly & \TCZCellPoly & \TCZCellPoly & \TCZCellPoly \\

@@ -4,6 +4,8 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { initialGraphData, getAllEdgeFilters, getAllLanguageFilters } from '../src/lib/data/index.js';
 import { applyFiltersWithParams, computeEffectiveFilterState } from '../src/lib/filter-utils.js';
+import { conditionalSuccinctnessNotation, succinctnessBoundAssumptions } from '../src/lib/data/complexities.js';
+import { polyDisplay } from '../src/lib/data/filters/edge-filters.js';
 import {
   createLatexExport,
   renderQueriesTableLatex,
@@ -37,6 +39,7 @@ assert.match(graph.content, /\\langfam\{d-SDNNF\}\{T\}/);
 assert.match(graph.content, /HOW TO INCLUDE THIS EXPORT IN A PAPER/);
 assert.match(graph.content, /\\resizebox\{\\linewidth\}\{!\}\{\\input\{tcz-graph\}\}/);
 assert.match(graph.content, /\\providecommand\{\\langref\}/);
+assert.match(graph.content, / -- \(-?[\d.]+,-?[\d.]+\) -- /);
 assert.equal((graph.content.match(/\\node\[tcz export node\]/g) ?? []).length, 21);
 const graphData = filtered('graph');
 const livePositions = Object.fromEntries(
@@ -48,6 +51,8 @@ assert.match(graphWithLivePositions.content, /closely stacked nodes are separate
 
 assert.equal(succinctness.filename, 'tcz-succinctness-table.tex');
 assert.match(succinctness.content, /Rows are targets and columns are sources/);
+assert.match(succinctness.content, /Rows are targets and columns are sources\.\\par/);
+assert.match(succinctness.content, /A slash rules out the bound/);
 const structuredDeterministic = succinctnessData.languages.find((language) => language.name === 'd-SDNNF$_T$');
 const uobdd = succinctnessData.languages.find((language) => language.name === 'uOBDD$_<$');
 assert.ok(structuredDeterministic && uobdd, 'Expected the d-SDNNF and uOBDD family members to be present in the succinctness view');
@@ -61,6 +66,20 @@ assert.equal(
 assert.match(succinctness.content, /\\TCZCellNoPolyQuasi/);
 assert.match(succinctness.content, /\\input\{tcz-succinctness-table\}/);
 assert.match(succinctness.content, /\\rotatebox\{90\}\{\\langfam\{SDNNF\}\{T\}\}/);
+
+const mixedFixture = structuredClone(succinctnessData);
+const mixedRow = mixedFixture.adjacencyMatrix.matrix[structuredDeterministicIndex];
+const mixedRelation = mixedRow[uobddIndex]!;
+assert.ok(mixedRelation.noPolyDescription && mixedRelation.quasiDescription);
+mixedRelation.assumption = 'P = BPP';
+mixedRelation.noPolyDescription.assumption = null;
+mixedRelation.quasiDescription.assumption = mixedRelation.assumption;
+assert.deepEqual(succinctnessBoundAssumptions(mixedRelation), [undefined, 'P = BPP']);
+assert.equal(conditionalSuccinctnessNotation('no-poly-quasi', '', false, true), '$\\nleq_p \\ \\leq_q^\\ast$');
+assert.match(renderSuccinctnessTableLatex(mixedFixture), / & \\TCZCellNoPolyQuasiQuasiConditional(?=\s)/);
+assert.equal(polyDisplay.lambda(mixedFixture, false).adjacencyMatrix.matrix[structuredDeterministicIndex][uobddIndex]?.assumption, undefined);
+mixedRelation.noPolyDescription.assumption = 'P ≠ NP';
+assert.match(renderSuccinctnessTableLatex(mixedFixture), / & \\TCZCellNoPolyQuasiBothConditional(?=\s)/);
 
 const collapsedSuccinctness = applyFiltersWithParams(
   initialGraphData,
@@ -79,14 +98,16 @@ assert.equal(
 
 const translations = renderTranslatabilityTableLatex(succinctnessData);
 assert.match(translations, /Rows are targets and columns are sources/);
-assert.match(translations, /polynomial-time translation exists/);
+assert.match(translations, /\\TCZOperationPoly\{\} A polynomial-time translation exists/);
 assert.match(translations, /TCZOperationPoly/);
 
 assert.equal(queries.filename, 'tcz-queries-table.tex');
 assert.match(queries.content, /\\CO & \\VA/);
 assert.match(queries.content, /\\providecommand\{\\CO\}/);
+assert.match(queries.content, /\\TCZOperationPoly\{\} A polynomial-time query algorithm exists/);
 assert.equal(transformations.filename, 'tcz-transformations-table.tex');
 assert.match(transformations.content, /\\CD & \\FO/);
+assert.match(transformations.content, /\\TCZOperationPoly\{\} A polynomial-time transformation algorithm exists/);
 
 const onlyConsistency = {
   ...filtered('queries'),

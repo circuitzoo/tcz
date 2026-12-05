@@ -230,6 +230,12 @@ export function formatAssumptionForMathText(input?: string | null): string {
   return text;
 }
 
+export function formatAssumptionForLabel(assumption: string): string {
+  return assumption.replace(/\$/g, '')
+    .replace(/\\(?:neq|ne)\b/g, '≠')
+    .replace(/\\(?:mathrm|mathbf|text)\{([^{}]+)\}/g, '$1');
+}
+
 /**
  * Render text with citations resolved to reference numbers.
  * The keyToNumber function should return the display number for a citation key,

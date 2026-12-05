@@ -196,7 +196,6 @@
   <svelte:element
     this={resolvedElement}
     class={rootClass}
-    aria-label={text ?? ''}
     href={href}
     target={target}
     rel={resolvedRel}

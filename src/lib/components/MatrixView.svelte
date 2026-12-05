@@ -7,6 +7,8 @@
     DirectedSuccinctnessRelation
   } from '$lib/types.js';
   import { compareByCanonicalOrder } from '$lib/utils/canonical-order.js';
+  import { conditionalSuccinctnessNotation, succinctnessAssumptionParts, succinctnessBoundAssumptions } from '$lib/data/complexities.js';
+  import { plainLanguageName } from '$lib/utils/language-id.js';
   import { validSandboxEdgeStatuses } from '$lib/utils/sandbox-status-options.js';
 
   /**
@@ -61,7 +63,7 @@
     return Object.fromEntries(Object.values(graphData.complexities).map((c) => [c.code, c.cssClass]));
   });
 
-  import { renderMathText } from '$lib/utils/math-text.js';
+  import { formatAssumptionForLabel, renderMathText } from '$lib/utils/math-text.js';
 
   /** Pre-rendered KaTeX HTML for each status notation — uses renderMathText cache 
    *  so KaTeX is called once per unique notation, then reused across all cells. */
@@ -77,7 +79,7 @@
   const CONDITIONAL_STATUS_SHORT_HTML = $derived.by<Record<string, string>>(() => {
     return Object.fromEntries(
       Object.values(graphData.complexities).map((c) => {
-        const notation = getConditionalNotation(c.code, c.notation);
+        const notation = conditionalSuccinctnessNotation(c.code, c.notation);
         const result = renderMathText(notation);
         return [c.code, result.html ?? notation];
       })
@@ -96,26 +98,11 @@
     return Boolean(status && POSITIVE_COMPILATION_STATUSES.has(status));
   }
 
-  function getConditionalNotation(status: string, notation: string): string {
-    switch (status) {
-      case 'poly':
-        return '$\\leq_p^\\ast$';
-      case 'no-poly-unknown-quasi':
-        return '$\\nleq_p^\\ast \\ \\leq_q^?$';
-      case 'no-poly-quasi':
-        return '$\\nleq_p^\\ast \\ \\leq_q$';
-      case 'unknown-poly-quasi':
-        return '$\\leq_p^? \\ \\leq_q^\\ast$';
-      case 'no-quasi':
-        return '$\\nleq_q^\\ast$';
-      case 'not-poly':
-        return '$\\nleq^\\ast$';
-      default:
-        return notation;
+  function getStatusHtml(status: string, hasAssumption = false, quasiIsConditional = false): string {
+    if (quasiIsConditional) {
+      const notation = conditionalSuccinctnessNotation(status, graphData.complexities[status].notation, hasAssumption, true);
+      return renderMathText(notation).html ?? notation;
     }
-  }
-
-  function getStatusHtml(status: string, hasAssumption = false): string {
     if (hasAssumption) {
       return CONDITIONAL_STATUS_SHORT_HTML[status] ?? STATUS_SHORT_HTML[status] ?? '';
     }
@@ -146,7 +133,7 @@
 
   function getSandboxOptionHtml(status: string, hasAssumption = false): string {
     const displayStatus = getSandboxDisplayStatus(status);
-    return getStatusHtml(displayStatus, hasAssumption) || getStatusHtml(status, hasAssumption);
+    return getStatusHtml(displayStatus, hasAssumption, hasAssumption && displayStatus === 'no-poly-quasi') || getStatusHtml(status, hasAssumption);
   }
 
   function isOriginalSandboxOption(status: string, baselineValue: string): boolean {
@@ -231,7 +218,7 @@
     const sourceId = colLanguage.id;
     const targetId = rowLanguage.id;
     const status = relation?.status ?? UNKNOWN_STATUS;
-    const hasAssumption = Boolean(relation?.assumption);
+    const [primaryAssumption, quasiAssumption] = relation ? succinctnessBoundAssumptions(relation) : [];
     const editing = isSandboxEditing(sourceId, targetId);
     const selected = isEdgeSelected(sourceId, targetId);
     const complement = isComplementSelected(sourceId, targetId);
@@ -241,13 +228,17 @@
     const directEdit = isDirectSandboxEdit(sourceId, targetId);
     const statusClass = STATUS_CLASSES[status] ?? '';
     const statusHtml = relation
-      ? getStatusHtml(status, hasAssumption)
+      ? getStatusHtml(status, Boolean(primaryAssumption), Boolean(quasiAssumption))
       : STATUS_SHORT_HTML[UNKNOWN_STATUS] ?? '?';
     const key = `${sourceId}->${targetId}`;
     const signature = [
       relation ? 'relation' : 'empty',
+      rowLanguage.language.name,
+      colLanguage.language.name,
       status,
-      relation?.assumption ?? '',
+      primaryAssumption ?? '',
+      quasiAssumption ?? '',
+      relation?.refs?.join(',') ?? '',
       relation?.dimmed ? 'dimmed' : '',
       relation?.explicit ? 'explicit' : '',
       selected ? 'selected' : '',
@@ -417,11 +408,16 @@
     relation: DirectedSuccinctnessRelation | null
   ): string {
     // In transposed view: cell (row, col) shows relation from col → row
-    if (!relation) return `${colLang.name} → ${rowLang.name}: Unknown`;
-    const label = STATUS_LABELS[relation.status];
+    const direction = `${plainLanguageName(colLang.name)} → ${plainLanguageName(rowLang.name)}`;
+    if (!relation) return `${direction}: Unknown`;
+    const label = graphData.complexities[relation.status]?.description ?? STATUS_LABELS[relation.status];
     const refs = relation.refs?.length ? ` · refs: ${relation.refs.join(', ')}` : '';
-    const assumptionStr = relation.assumption ? ` (assuming ${relation.assumption})` : '';
-    return `${colLang.name} → ${rowLang.name}: ${label}${assumptionStr}${refs}`;
+    const [primaryAssumption, quasiAssumption] = succinctnessBoundAssumptions(relation);
+    if (!primaryAssumption && !quasiAssumption) return `${direction}: ${label}${refs}`;
+    const [claim, rest] = succinctnessAssumptionParts(relation.status, label);
+    const primaryNote = primaryAssumption ? ` (assuming ${formatAssumptionForLabel(primaryAssumption)})` : '';
+    const remainingStatus = quasiAssumption ? `${rest.replace(/\.$/, '')} (assuming ${formatAssumptionForLabel(quasiAssumption)}).` : rest;
+    return `${direction}: ${claim}${primaryNote}${remainingStatus}${refs}`;
   }
 
   let matrixScrollEl: HTMLDivElement;
@@ -565,12 +561,12 @@
                 type="button"
                 class="remove-language-button"
                 onclick={(event) => handleRemoveSandboxLanguageClick(event, column.id)}
-                title={`Remove draft language ${column.language.name}`}
-                aria-label={`Remove draft language ${column.language.name}`}
+                title={`Remove draft language ${plainLanguageName(column.language.name)}`}
+                aria-label={`Remove draft language ${plainLanguageName(column.language.name)}`}
               >x</button>
             {/if}
-            <button class="language-select-button" type="button" onclick={() => handleColumnHeaderClick(column.language)} title={`Select ${column.language.name}`}>
-              <span class="math-text inline column-label" aria-label={column.language.name}>{@html languageNameHtml.get(column.id) ?? column.language.name}</span>
+            <button class="language-select-button" type="button" onclick={() => handleColumnHeaderClick(column.language)} title={`Select ${plainLanguageName(column.language.name)}`}>
+              <span class="math-text inline column-label" aria-label={plainLanguageName(column.language.name)}>{@html languageNameHtml.get(column.id) ?? column.language.name}</span>
             </button>
           </div>
         </div>
@@ -588,12 +584,12 @@
                 type="button"
                 class="remove-language-button"
                 onclick={(event) => handleRemoveSandboxLanguageClick(event, rowLanguage.id)}
-                title={`Remove draft language ${rowLanguage.language.name}`}
-                aria-label={`Remove draft language ${rowLanguage.language.name}`}
+                title={`Remove draft language ${plainLanguageName(rowLanguage.language.name)}`}
+                aria-label={`Remove draft language ${plainLanguageName(rowLanguage.language.name)}`}
               >x</button>
             {/if}
-            <button class="language-select-button" type="button" onclick={() => handleRowHeaderClick(rowLanguage.language)} title={`Select ${rowLanguage.language.name}`}>
-              <span class="math-text inline" aria-label={rowLanguage.language.name}>{@html languageNameHtml.get(rowLanguage.id) ?? rowLanguage.language.name}</span>
+            <button class="language-select-button" type="button" onclick={() => handleRowHeaderClick(rowLanguage.language)} title={`Select ${plainLanguageName(rowLanguage.language.name)}`}>
+              <span class="math-text inline" aria-label={plainLanguageName(rowLanguage.language.name)}>{@html languageNameHtml.get(rowLanguage.id) ?? rowLanguage.language.name}</span>
             </button>
           </div>
         </div>
@@ -609,8 +605,8 @@
                 type="button"
                 class="diagonal-button"
                 onclick={() => handleRowHeaderClick(rowLanguage.language)}
-                aria-label={`Select ${rowLanguage.language.name}`}
-                title={`Select ${rowLanguage.language.name}`}
+                aria-label={`Select ${plainLanguageName(rowLanguage.language.name)}`}
+                title={`Select ${plainLanguageName(rowLanguage.language.name)}`}
               >
                 =
               </button>
@@ -629,6 +625,7 @@
                   type="button"
                   class={cell.buttonClass}
                   onclick={() => handleCellClick(colLanguage.id, rowLanguage.id, cell.relation)}
+                  aria-label={cell.title}
                   title={cell.title}
                 >
                   <span class="cell-short">{@html cell.statusHtml}</span>
@@ -639,7 +636,7 @@
                   {@const baselineValue = getSandboxCellValue(baselineRelation)}
                   {@const options = validSandboxOptions(baselineValue)}
                   {#if options.length > 0}
-                    <div class="sandbox-cell-popover" role="menu" aria-label={`Sandbox status for ${colLanguage.language.name} to ${rowLanguage.language.name}`}>
+                    <div class="sandbox-cell-popover" role="menu" aria-label={`Sandbox status for ${plainLanguageName(colLanguage.language.name)} to ${plainLanguageName(rowLanguage.language.name)}`}>
                       {#each options as option}
                         {@const isOriginalOption = isOriginalSandboxOption(option, baselineValue)}
                         {@const optionAssumption = cell.relation.assumption ?? (isOriginalOption ? baselineRelation?.assumption : undefined)}
@@ -664,7 +661,7 @@
                     type="button"
                     class={cell.buttonClass}
                     onclick={() => handleCellClick(colLanguage.id, rowLanguage.id, null)}
-                    aria-label={`Edit ${colLanguage.language.name} to ${rowLanguage.language.name}`}
+                    aria-label={`Edit ${plainLanguageName(colLanguage.language.name)} to ${plainLanguageName(rowLanguage.language.name)}`}
                     title={cell.title}
                   >
                     <span class="cell-short">{@html cell.statusHtml}</span>
@@ -675,7 +672,7 @@
                     {@const baselineValue = getSandboxCellValue(baselineRelation)}
                     {@const options = validSandboxOptions(baselineValue)}
                     {#if options.length > 0}
-                      <div class="sandbox-cell-popover" role="menu" aria-label={`Sandbox status for ${colLanguage.language.name} to ${rowLanguage.language.name}`}>
+                      <div class="sandbox-cell-popover" role="menu" aria-label={`Sandbox status for ${plainLanguageName(colLanguage.language.name)} to ${plainLanguageName(rowLanguage.language.name)}`}>
                         {#each options as option}
                           {@const isOriginalOption = isOriginalSandboxOption(option, baselineValue)}
                           {@const optionAssumption = isOriginalOption ? baselineRelation?.assumption : undefined}
@@ -699,6 +696,7 @@
                     type="button"
                     class={cell.buttonClass}
                     onclick={() => handleCellClick(colLanguage.id, rowLanguage.id, null)}
+                    aria-label={cell.title}
                     title={cell.title}
                   >
                     <span class="cell-short">{@html cell.statusHtml}</span>

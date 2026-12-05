@@ -8,6 +8,7 @@ import type {
   ViewMode
 } from '../types.js';
 import { QUERIES, TRANSFORMATIONS } from '../data/operations.js';
+import { succinctnessBoundAssumptions } from '../data/complexities.js';
 import { normalizeEdgePairs } from './graph-layout.js';
 import { compareByCanonicalOrder } from './canonical-order.js';
 
@@ -198,9 +199,13 @@ function sharedCellStyles(): string {
     '\\providecommand{\\TCZCellNoPolyUnknownQuasiConditional}{\\ensuremath{\\not\\leq_p^{\\ast}\\;\\leq_q^{?}}}',
     '\\providecommand{\\TCZCellNoPolyQuasi}{\\ensuremath{\\not\\leq_p\\;\\leq_q}}',
     '\\providecommand{\\TCZCellNoPolyQuasiConditional}{\\ensuremath{\\not\\leq_p^{\\ast}\\;\\leq_q}}',
+    '\\providecommand{\\TCZCellNoPolyQuasiQuasiConditional}{\\ensuremath{\\not\\leq_p\\;\\leq_q^{\\ast}}}',
+    '\\providecommand{\\TCZCellNoPolyQuasiBothConditional}{\\ensuremath{\\not\\leq_p^{\\ast}\\;\\leq_q^{\\ast}}}',
     '\\providecommand{\\TCZCellUnknownPolyQuasi}{\\ensuremath{\\leq_p^{?}\\;\\leq_q}}',
+    '\\providecommand{\\TCZCellUnknownPolyQuasiConditional}{\\ensuremath{\\leq_p^{?}\\;\\leq_q^{\\ast}}}',
     '\\providecommand{\\TCZCellUnknownBoth}{\\ensuremath{?}}',
     '\\providecommand{\\TCZCellNoQuasi}{\\ensuremath{\\not\\leq_q}}',
+    '\\providecommand{\\TCZCellNoQuasiConditional}{\\ensuremath{\\not\\leq_q^{\\ast}}}',
     '\\providecommand{\\TCZCellPolyCollapsed}{\\ensuremath{\\leq}}',
     '\\providecommand{\\TCZCellPolyCollapsedConditional}{\\ensuremath{\\leq^{\\ast}}}',
     '\\providecommand{\\TCZCellNotPolyCollapsed}{\\ensuremath{\\not\\leq}}',
@@ -214,7 +219,10 @@ function sharedCellStyles(): string {
   ].join('\n');
 }
 
-function relationCell(status: string, conditional: boolean, collapsed: boolean): string {
+function relationCell(relation: DirectedSuccinctnessRelation | null, collapsed: boolean): string {
+  const status = relation?.status ?? 'unknown-both';
+  const [primaryAssumption, quasiAssumption] = relation ? succinctnessBoundAssumptions(relation) : [];
+  const conditional = Boolean(primaryAssumption);
   if (collapsed) {
     if (status === 'poly') return conditional ? '\\TCZCellPolyCollapsedConditional' : '\\TCZCellPolyCollapsed';
     if (status === 'not-poly') return conditional ? '\\TCZCellNotPolyCollapsedConditional' : '\\TCZCellNotPolyCollapsed';
@@ -228,11 +236,14 @@ function relationCell(status: string, conditional: boolean, collapsed: boolean):
     case 'no-poly-unknown-quasi':
       return '\\TCZCellNoPolyUnknownQuasi' + suffix;
     case 'no-poly-quasi':
+      if (quasiAssumption) {
+        return conditional ? '\\TCZCellNoPolyQuasiBothConditional' : '\\TCZCellNoPolyQuasiQuasiConditional';
+      }
       return '\\TCZCellNoPolyQuasi' + suffix;
     case 'unknown-poly-quasi':
-      return '\\TCZCellUnknownPolyQuasi';
+      return '\\TCZCellUnknownPolyQuasi' + suffix;
     case 'no-quasi':
-      return '\\TCZCellNoQuasi';
+      return '\\TCZCellNoQuasi' + suffix;
     default:
       return '\\TCZCellUnknownBoth';
   }
@@ -268,7 +279,7 @@ function graphStyles(): string {
   return [
     '\\tikzset{',
     '  tcz export node/.style={ellipse, draw=black!35, fill=white, minimum width=10mm, minimum height=7.5mm, inner xsep=3.5pt, inner ysep=2pt, align=center, font=\\small\\bfseries},',
-    '  tcz export edge/.style={draw=black!55, line width=.55pt}',
+    '  tcz export edge/.style={draw=black!55, line width=.55pt, rounded corners=2pt}',
     '}'
   ].join('\n');
 }
@@ -320,7 +331,7 @@ function graphExportCoordinates(
   }
 
   const xScale = 15.5 / width;
-  const rowGap = 1.15;
+  const rowGap = Math.max(...languages.map((language) => graphNodeSize(language).height)) + 0.75;
   const result = new Map<string, NodePosition>();
   rows.forEach((row, rowIndex) => {
     const rowByX = [...row].sort((left, right) => {
@@ -331,10 +342,9 @@ function graphExportCoordinates(
     let previousWidth = 0;
     rowByX.forEach((language) => {
       const position = positions.get(language.id)!;
-      const labelLength = language.name.replace(/[^A-Za-z0-9<>-]/g, '').length;
-      const labelWidth = Math.max(1, labelLength * 0.17 + 0.45);
+      const labelWidth = graphNodeSize(language).width;
       const preferredX = (position.x - minX) * xScale;
-      const minimumX = previousX + (previousWidth + labelWidth) / 2 + 0.5;
+      const minimumX = previousX + (previousWidth + labelWidth) / 2 + 0.35;
       result.set(language.id, {
         x: Math.max(preferredX, minimumX),
         y: (rows.length - 1 - rowIndex) * rowGap
@@ -344,6 +354,84 @@ function graphExportCoordinates(
     });
   });
   return result;
+}
+
+function graphNodeSize(language: KCLanguage): { width: number; height: number } {
+  const nameLength = language.name.replace(/[^A-Za-z0-9<>-]/g, '').length;
+  const extraLines = (language.visual?.labelSuffix ?? '').trim().split(/\n+/).filter(Boolean);
+  const longestLine = Math.max(nameLength, ...extraLines.map((line) => line.replace(/\\[A-Za-z]+|[^A-Za-z0-9<>-]/g, '').length));
+  // These bounds include the ellipse and its padding in TikZ's default centimetres.
+  return { width: Math.max(1.2, longestLine * 0.30 + 0.8), height: 0.9 + 0.53 * extraLines.length };
+}
+
+type NodeBounds = {
+  left: number;
+  right: number;
+  bottom: number;
+  top: number;
+};
+
+function crossesNode(start: NodePosition, end: NodePosition, bounds: NodeBounds): boolean {
+  // Intersect the segment's parameter interval with the two coordinate intervals.
+  let enters = 0;
+  let leaves = 1;
+  for (const [from, to, min, max] of [
+    [start.x, end.x, bounds.left, bounds.right],
+    [start.y, end.y, bounds.bottom, bounds.top]
+  ]) {
+    const delta = to - from;
+    if (delta === 0) {
+      if (from < min || from > max) return false;
+      continue;
+    }
+    const first = (min - from) / delta;
+    const last = (max - from) / delta;
+    enters = Math.max(enters, Math.min(first, last));
+    leaves = Math.min(leaves, Math.max(first, last));
+    if (enters > leaves) return false;
+  }
+  return true;
+}
+
+function routeGraphEdge(start: NodePosition, end: NodePosition, obstacles: NodeBounds[]): NodePosition[] {
+  const canConnect = (from: NodePosition, to: NodePosition) =>
+    !obstacles.some((bounds) => crossesNode(from, to, bounds));
+  if (canConnect(start, end)) return [];
+
+  // A shortest detour around rectangular node bounds can turn at their corners.
+  const clearance = 0.14;
+  const corners = obstacles.flatMap(({ left, right, bottom, top }) => [
+    { x: left - clearance, y: bottom - clearance },
+    { x: left - clearance, y: top + clearance },
+    { x: right + clearance, y: bottom - clearance },
+    { x: right + clearance, y: top + clearance }
+  ]);
+  const points = [start, end, ...corners];
+  const distances = points.map(() => Infinity);
+  const previous = points.map(() => -1);
+  const remaining = new Set(points.keys());
+  distances[0] = 0;
+
+  while (remaining.size) {
+    let nearest = -1;
+    for (const index of remaining) {
+      if (nearest === -1 || distances[index] < distances[nearest]) nearest = index;
+    }
+    if (nearest === 1 || distances[nearest] === Infinity) break;
+    remaining.delete(nearest);
+    for (const index of remaining) {
+      const from = points[nearest];
+      const to = points[index];
+      const distance = distances[nearest] + Math.hypot(to.x - from.x, to.y - from.y);
+      if (distance >= distances[index] || !canConnect(from, to)) continue;
+      distances[index] = distance;
+      previous[index] = nearest;
+    }
+  }
+
+  const bends: NodePosition[] = [];
+  for (let index = previous[1]; index > 0; index = previous[index]) bends.push(points[index]);
+  return bends.reverse();
 }
 
 export function renderGraphLatex(
@@ -365,6 +453,18 @@ export function renderGraphLatex(
   const visibleEdges = 'visibleEdgeIds' in data ? data.visibleEdgeIds : null;
   const visibleIds = new Set(languages.map((language) => language.id));
 
+  const nodeBounds = languages.map((language) => {
+    const { x, y } = exportCoordinates.get(language.id)!;
+    const { width, height } = graphNodeSize(language);
+    return {
+      id: language.id,
+      left: x - width / 2,
+      right: x + width / 2,
+      bottom: y - height / 2,
+      top: y + height / 2
+    };
+  });
+
   const nodeLines = languages.map((language) => {
     const position = exportCoordinates.get(language.id)!;
     return '\\node[tcz export node] (' + nodeNames.get(language.id) + ') at (' + numeric(position.x) + ',' + numeric(position.y) + ') {' + latexGraphLabel(language) + '};';
@@ -379,7 +479,14 @@ export function renderGraphLatex(
       const backwardStatus = backwardVisible ? edge.bToA : null;
       const arrows = arrowSpec(backwardStatus, forwardStatus);
       if (!arrows) return [];
-      return ['\\draw[tcz export edge, ' + arrows + '] (' + nodeNames.get(edge.nodeA) + ') -- (' + nodeNames.get(edge.nodeB) + ');'];
+      const obstacles = nodeBounds.filter(({ id }) => id !== edge.nodeA && id !== edge.nodeB);
+      const bends = routeGraphEdge(exportCoordinates.get(edge.nodeA)!, exportCoordinates.get(edge.nodeB)!, obstacles);
+      const path = [
+        '(' + nodeNames.get(edge.nodeA) + ')',
+        ...bends.map(({ x, y }) => '(' + numeric(x) + ',' + numeric(y) + ')'),
+        '(' + nodeNames.get(edge.nodeB) + ')'
+      ].join(' -- ');
+      return ['\\draw[tcz export edge, ' + arrows + '] ' + path + ';'];
     });
 
   return [
@@ -392,6 +499,12 @@ export function renderGraphLatex(
     ...edgeLines,
     '\\end{tikzpicture}'
   ].join('\n');
+}
+
+function operationLegend(subject: string): string {
+  return '\\TCZOperationPoly{} ' + subject + ' exists. \\TCZOperationNoPoly{} Polynomial time is ruled out. ' +
+    '\\TCZOperationPolyConditional{} and \\TCZOperationNoPolyConditional{} mark conditional results. ' +
+    '\\TCZOperationUnknown{} marks an open result.';
 }
 
 function renderRelationTable(data: GraphData | FilteredGraphData, translations: boolean): string {
@@ -414,23 +527,30 @@ function renderRelationTable(data: GraphData | FilteredGraphData, translations: 
         } : undefined);
       }
       const relation = relationAt(data, columnLanguage.id, rowLanguage.id);
-      return relationCell(relation?.status ?? 'unknown-both', Boolean(relation?.assumption), collapsed);
+      return relationCell(relation, collapsed);
     });
     return latexLanguage(rowLanguage.name) + ' & ' + cells.join(' & ') + ' \\\\';
   });
   const columnSpec = 'l' + 'c'.repeat(languages.length);
+  const boundLegend = collapsed
+    ? 'The symbol $\\leq$ denotes polynomial size.'
+    : 'The subscripts $p$ and $q$ denote polynomial and quasipolynomial size.';
 
   return [
     importInstructions('table', translations ? 'tcz-translatability-table' : 'tcz-succinctness-table'),
     '% Rows are targets and columns are sources.',
-    ...(translations ? ['% Check means polynomial-time translation exists. A filled dot rules it out.',
-      '% A starred check and hollow dot are conditional. A question mark denotes an open entry.'] : []),
     languageMacros(),
     sharedCellStyles(),
     '\\begin{center}',
+    '\\small',
+    'Rows are targets and columns are sources.\\par\\smallskip',
+    translations ? operationLegend('A polynomial-time translation')
+      : boundLegend + ' A slash rules out the bound, $?$ marks an open bound, and $\\ast$ marks a conditional bound.',
+    '\\par\\medskip',
     '\\scriptsize',
+    '\\renewcommand{\\arraystretch}{1.15}',
     '\\setlength{\\tabcolsep}{3pt}',
-    '\\resizebox{\\textwidth}{!}{%',
+    '\\resizebox{\\linewidth}{!}{%',
     '\\begin{tabular}{' + columnSpec + '}',
     ' & ' + headerCells.join(' & ') + ' \\\\ \\hline',
     ...rowLines,
@@ -475,7 +595,11 @@ function operationTable(
     operationMacros(),
     sharedCellStyles(),
     '\\begin{center}',
+    '\\small',
+    operationLegend('A polynomial-time ' + title + ' algorithm'),
+    '\\par\\medskip',
     '\\scriptsize',
+    '\\renewcommand{\\arraystretch}{1.15}',
     '\\setlength{\\tabcolsep}{4pt}',
     '\\begin{tabular}{' + columnSpec + '}',
     ' & ' + headerCells.join(' & ') + ' \\\\ \\hline',
