@@ -21,6 +21,7 @@ for (const page of pages) {
   html = await inlineStyles(html, sourcePath);
   html = removeModulePreloads(html);
   html = rewriteStaticNavigation(html);
+  html = await inlinePublicationAssets(html);
 
   const boot = extractBootScript(html, page);
   html = boot.html;
@@ -39,13 +40,13 @@ for (const page of pages) {
 await fs.writeFile(
   path.join(output, 'README.txt'),
   [
-    'Tractable Circuit Zoo — reviewer build',
+    'Tractable Circuit Zoo — offline build',
     '',
     'Double-click index.html to open the application.',
     'about.html and bibliography.html are also self-contained and may be opened directly.',
     '',
     'The visualization, sandbox, propagation, certification, and LaTeX export run locally.',
-    'External reference links require internet access. Contribution submission is disabled during review.',
+    'External reference links and posting a contribution on GitHub require internet access.',
     '',
     'SHA-256 checksums are recorded in SHA256SUMS.txt.'
   ].join('\n'),
@@ -111,6 +112,24 @@ async function inlineCssAssets(css, cssPath) {
   return css;
 }
 
+async function inlinePublicationAssets(text, javascriptFile) {
+  if (javascriptFile) {
+    const references = text.matchAll(/new URL\("((?:\.\.\/)?assets\/zoo-[a-z-]+\.[\w-]+\.tex)",import\.meta\.url\)\.href/g);
+    for (const [expression, relativePath] of references) {
+      const contents = await fs.readFile(path.resolve(path.dirname(javascriptFile), relativePath));
+      text = text.replaceAll(expression, JSON.stringify(`data:text/x-tex;base64,${contents.toString('base64')}`));
+    }
+  }
+
+  const urls = new Set(text.match(/\/_app\/immutable\/assets\/zoo-[a-z-]+\.[\w-]+\.tex|\/favicon\.svg/g));
+  for (const url of urls) {
+    const mediaType = url.endsWith('.tex') ? 'text/x-tex' : 'image/svg+xml';
+    const contents = await fs.readFile(path.join(staticBuild, url.slice(1)));
+    text = text.replaceAll(url, `data:${mediaType};base64,${contents.toString('base64')}`);
+  }
+  return text;
+}
+
 function removeModulePreloads(html) {
   return html.replace(/\s*<link\b[^>]*\brel=["']modulepreload["'][^>]*>/gi, '');
 }
@@ -163,7 +182,8 @@ async function bundlePage(bootSource, workerSource, page) {
               return 'globalThis.__TCZ_REVIEW_WORKER_URL__';
             });
             // The dependency list is empty, so Vite's optional base URL is unnecessary.
-            contents = contents.replace(/,\[\],import\.meta\.url\)/g, ',[])');
+            contents = contents.replace(/,(\[\]|void 0),import\.meta\.url\)/g, ',$1)');
+            contents = await inlinePublicationAssets(contents, file);
             return { contents, loader: 'js' };
           });
         }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import LanguageVisibilityPicker from './LanguageVisibilityPicker.svelte';
   import MathText from './MathText.svelte';
   import {
@@ -35,6 +36,40 @@
   } = $props();
 
   let isOpen = $state(false);
+  let trigger: HTMLButtonElement;
+  let panel = $state<HTMLElement>();
+  let closeButton = $state<HTMLButtonElement>();
+
+  async function openFilters() {
+    isOpen = true;
+    await tick();
+    closeButton?.focus();
+  }
+
+  function closeFilters() {
+    isOpen = false;
+    trigger?.focus();
+  }
+
+  function handleKeydown(event: KeyboardEvent) {
+    if (!isOpen || event.defaultPrevented) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeFilters();
+    } else if (event.key === 'Tab' && panel) {
+      const controls = [...panel.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href], [tabindex="0"]')]
+        .filter((element) => element.getClientRects().length > 0);
+      const first = controls[0];
+      const last = controls.at(-1);
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
+    }
+  }
   const visibleFilters = $derived(getVisibleFiltersForView(filters, viewMode));
   const orderedFilters = $derived.by(() => {
     const priority: Record<string, number> = { 'poly-display': 0, 'language-visibility': 99 };
@@ -91,21 +126,24 @@
   }
 </script>
 
+<svelte:window onkeydown={handleKeydown} />
+
 <div class="filter-shell" class:filter-shell--open={isOpen}>
   <button
     type="button"
     class="trigger-btn"
     aria-expanded={isOpen}
     aria-haspopup="dialog"
-    onclick={() => (isOpen = !isOpen)}
+    bind:this={trigger}
+    onclick={isOpen ? closeFilters : openFilters}
   >
     <span class="trigger-label">Filters</span>
     <span class="trigger-summary">{getSummary()}</span>
   </button>
 
   {#if isOpen}
-    <div class="drawer-backdrop" aria-hidden="true" onclick={() => (isOpen = false)}></div>
-    <div class="drawer-panel" role="dialog" aria-label="Filters">
+    <div class="drawer-backdrop" aria-hidden="true" onclick={closeFilters}></div>
+    <div class="drawer-panel" role="dialog" aria-modal="true" aria-label="Filters" bind:this={panel}>
       <div class="drawer-header">
         <div>
           <div class="eyebrow">{viewMode}</div>
@@ -113,7 +151,7 @@
         </div>
         <div class="header-actions">
           <button type="button" class="reset-btn" onclick={() => onReset(viewMode)}>Reset</button>
-          <button type="button" class="close-btn" onclick={() => (isOpen = false)}>Close</button>
+          <button type="button" class="close-btn" bind:this={closeButton} onclick={closeFilters}>Close</button>
         </div>
       </div>
 

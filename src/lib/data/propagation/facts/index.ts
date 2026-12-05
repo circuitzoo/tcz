@@ -375,10 +375,10 @@ function seedAuthoredRelation(
   const baseAssumption = relation.assumption;
   const status = relation.status;
 
-  const add = (kind: EdgeKind, refs = baseRefs, description = baseDescription, assumption = baseAssumption) => {
+  const add = (kind: EdgeKind, refs = baseRefs, description = baseDescription, assumption: string | null | undefined = baseAssumption) => {
     const atom = edgeAtom(kind, source, target);
     addFact(tables, atom, 'authored', languageCount);
-    addAuthoredMetadata(context, atom, refs, description, assumption);
+    addAuthoredMetadata(context, atom, refs, description, assumption ?? undefined);
   };
 
   if (status === 'poly') {
@@ -393,10 +393,10 @@ function seedAuthoredRelation(
     const noPolyDerived = relation.noPolyDescription?.derived === true || relation.noPolyDescription?.origin === 'derived';
     const quasiDerived = relation.quasiDescription?.derived === true || relation.quasiDescription?.origin === 'derived';
     if (!noPolyDerived) {
-      add('notLeP', relation.noPolyDescription?.refs ?? baseRefs, relation.noPolyDescription?.description, baseAssumption);
+      add('notLeP', relation.noPolyDescription?.refs ?? baseRefs, relation.noPolyDescription?.description, relation.noPolyDescription?.assumption);
     }
     if (!quasiDerived) {
-      add('leQ', relation.quasiDescription?.refs ?? baseRefs, relation.quasiDescription?.description, baseAssumption);
+      add('leQ', relation.quasiDescription?.refs ?? baseRefs, relation.quasiDescription?.description, relation.quasiDescription?.assumption);
     }
   }
 }

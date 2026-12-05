@@ -9,6 +9,7 @@ import type {
   KCDefinition,
   KCLanguage,
   KCReference,
+  KCRelationType,
   NodePositionsByLanguageName
 } from '../../src/lib/types.js';
 
@@ -22,6 +23,7 @@ export interface DatabaseSchema {
   definitions?: KCDefinition[];
   adjacencyMatrix: KCAdjacencyMatrix;
   translatabilityMatrix?: KCTranslatabilityMatrix;
+  relationTypes?: KCRelationType[];
   references: KCReference[];
   assumptions?: string[];
   defaultNodePositionsByLanguageName?: NodePositionsByLanguageName;

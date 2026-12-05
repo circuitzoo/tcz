@@ -3,16 +3,38 @@ Boolean functions are one of the most basic objects in computer science, with co
 
 Visit the zoo at https://circuitzoo.net/
 
-## Contribution pipeline
+## Cite the Zoo
 
-Sandbox submissions dispatch the `Process Data Contribution` GitHub Actions
-workflow. The deployed site reads the intentionally public dispatcher PAT from
-the `PUBLIC_CONTRIBUTION_PAT` repository Actions variable. The PAT must be a
-fine-grained token scoped only to `circuitzoo/tcz` with `Contents: read and
-write`; it does not need pull-request access.
+David Kahdian, Oliver Broadrick, Renato L. Geh, and Guy Van den Broeck.
+**A Tractable Circuit Zoo.** AAAI Conference on Artificial Intelligence (AAAI-27), 2027. Accepted, forthcoming.
 
-The contribution workflow uses its built-in `GITHUB_TOKEN` to push the generated
-branch and open the pull request. In repository **Settings → Actions → General**,
-set workflow permissions to **Read and write permissions** and enable **Allow
-GitHub Actions to create and approve pull requests**. No `CONTRIBUTION_TOKEN`
-Actions secret is required.
+```bibtex
+@inproceedings{kahdian2027tractable,
+  author    = {Kahdian, David and
+               Broadrick, Oliver and
+               Geh, Renato L. and
+               Van den Broeck, Guy},
+  title     = {A Tractable Circuit Zoo},
+  booktitle = {Proceedings of the AAAI Conference
+               on Artificial Intelligence},
+  year      = {2027},
+  note      = {Forthcoming}
+}
+```
+
+## Contributing
+
+Try a change in Sandbox and use **Review** to copy the draft into a public
+GitHub issue. Include a justification and references. Maintainers review the
+mathematics and can run **Process Data Contribution** with the issue number to
+prepare a pull request. The propagator supplies additional inferences and
+consistency checks. Striped cells indicate inferred entries, including results
+already in the literature.
+
+## Regenerating publication material
+
+Run `npm ci` with Node 24, then `npm run to-json` to import the semantic
+LaTeX and regenerate the database and certificates. Run
+`npm run generate:latex-exports` for standalone tables and the graph, and
+`npm run stats` for claim coverage. The deployed website builds from the same
+database. `npm run latex:roundtrip` verifies the LaTeX and JSON exchange.

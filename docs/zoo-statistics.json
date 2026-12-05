@@ -1,0 +1,18 @@
+{
+  "languages": 30,
+  "claimUnits": 2220,
+  "closedClaims": 2065,
+  "openClaims": 155,
+  "inferredClaimUnits": 1658,
+  "batchClaimUnits": 91,
+  "explicitlyRecordedClaimUnits": 316,
+  "propagatedPercentage": 80.3,
+  "generatedCertificates": 1110,
+  "translations": {
+    "claimUnits": 870,
+    "closedClaims": 812,
+    "openClaims": 58,
+    "generatedCertificates": 752,
+    "propagatedPercentage": 92.6
+  }
+}

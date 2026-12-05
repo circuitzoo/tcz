@@ -112,7 +112,7 @@ It is well-known that some \langref{CNF} formulas have exponentially many prime 
 \target{\langref{FBDD}}
 \status{\noquasi}
 \begin{description}
-\citet[Theorem 2]{TCZ_Forthcoming} proves that the generalized weighted sum function $GWS_n : \{0, 1\}^n \mapsto \{0, 1\}$ has \langref{cSDD} size $O(n^3)$ and \langref{FBDD} size $2^{\Omega(n)}.$
+\citet[Theorem 2]{kahdian2027tractable} proves that the generalized weighted sum function $GWS_n : \{0, 1\}^n \mapsto \{0, 1\}$ has \langref{cSDD} size $O(n^3)$ and \langref{FBDD} size $2^{\Omega(n)}.$
 \end{description}
 \end{succinctnessclaim}
 
@@ -193,7 +193,7 @@ As defined by \citet{Pipatsrisawat_Darwiche_2010}, \langref{d-SDNNF} is exactly 
 \target{\langref{uOBDD}}
 \status{\unknownpolyquasi}
 \begin{description}
-
+The simulation of \citet[Sections 4 and 5]{Bollig_2019} takes quasipolynomial time and preserves the number of accepting paths per satisfying assignment as the number of accepting certificates of the source. Determinism makes this number one, so the result is an \langref{uOBDD}. See also the unambiguous case of \citet[Proposition 3.9]{Amarilli_2020}.
 \end{description}
 \end{succinctnessclaim}
 
@@ -229,7 +229,7 @@ For any fixed vtree $T$, \langfam{d-SDNNF}{T} is exactly the subset of \langfam{
 \target{\langfam{uOBDD}{<}}
 \status{\unknownpolyquasi}
 \begin{description}
-
+Use the common order for \langfam{SDNNF}{T} obtained by visiting the child with fewer vtree leaves first, breaking ties to the left. The change to the traversal in \citet[Sections 4 and 5]{Bollig_2019} preserves the correspondence between accepting paths and source certificates. Determinism gives exactly one certificate per satisfying assignment, so the same quasipolynomial construction yields an \langfam{uOBDD}{<}.
 \end{description}
 \end{succinctnessclaim}
 
@@ -302,7 +302,7 @@ Fix any variable order $<$. Each term of a \langref{DNF} can be represented as a
 \target{\langref{nFBDD}}
 \status{\unknownpolyquasi}
 \begin{description}
-
+\citet[Section 5]{Beame_2015} simulate DNNFs by nondeterministic free binary decision diagrams in quasipolynomial time.
 \end{description}
 \end{succinctnessclaim}
 
@@ -527,7 +527,7 @@ The parity function $PARITY_n=\bigoplus_{i=1}^n x_i$ has linear size \langfam{OB
 \target{\langref{OBDD}}
 \status{\poly}
 \begin{description}
-As defined by \citet{TCZ_Forthcoming}, for each order $<$, \langfam{OBDD}{<} is a subset of \langref{OBDD}. Therefore, a polynomial compilation is trivial.
+As defined by \citet{kahdian2027tractable}, for each order $<$, \langfam{OBDD}{<} is a subset of \langref{OBDD}. Therefore, a polynomial compilation is trivial.
 \end{description}
 \end{succinctnessclaim}
 
@@ -671,7 +671,7 @@ As defined by \citet{Amarilli_2020}, a structured \langref{DNNF} is a triple of 
 \target{\langref{nOBDD}}
 \status{\unknownpolyquasi}
 \begin{description}
-
+\citet[Section 4]{Bollig_2019} construct an equivalent \langref{nOBDD} in quasipolynomial time. See also the nondeterministic case of \citet[Proposition 3.9]{Amarilli_2020}.
 \end{description}
 \end{succinctnessclaim}
 
@@ -689,7 +689,7 @@ As defined by \citet{Amarilli_2020}, a structured \langref{DNNF} is a triple of 
 \target{\langfam{nOBDD}{<}}
 \status{\unknownpolyquasi}
 \begin{description}
-
+Use the construction of \citet[Section 4]{Bollig_2019}, visiting the child with fewer vtree leaves first at each split and breaking ties to the left. The resulting leaf order depends only on $T$. A light step halves the number of leaves remaining in the current subtree, so each state records at most $O(\log |T|)$ pending heavy branches. For a circuit of size $s$, the state bound is $s^{O(\log |T|)}$, which is quasipolynomial in the input size with the vtree included. The simulation visits variables in the chosen order.
 \end{description}
 \end{succinctnessclaim}
 
@@ -797,7 +797,7 @@ Suppose an order $<$ existed so that \langref{OBDD} compiled to \langfam{OBDD}{<
 \target{\langfam{SDNNF}{T}}
 \status{\noquasi}
 \begin{description}
-For any fixed vtree $T$, a simple function can be chosen so that every \langfam{SDNNF}{T} representation is exponentially large, while some \langref{OBDD} represents it in linear size. Therefore \langref{OBDD} cannot compile to \langfam{SDNNF}{T} in quasipolynomial size \citep{TCZ_Forthcoming}.
+For any fixed vtree $T$, a simple function can be chosen so that every \langfam{SDNNF}{T} representation is exponentially large, while some \langref{OBDD} represents it in linear size. Therefore \langref{OBDD} cannot compile to \langfam{SDNNF}{T} in quasipolynomial size \citep{kahdian2027tractable}.
 \end{description}
 \end{succinctnessclaim}
 
@@ -896,7 +896,7 @@ As defined by \citet{Amarilli_2020}, \langref{dec-DNNF} is the subset of \langre
 \target{\langref{FBDD}}
 \status{\unknownpolyquasi}
 \begin{description}
-
+\citet[Corollary 3.2]{Beame_2013} give a quasipolynomial-time simulation of decision-DNNFs by free binary decision diagrams. See also \citet[Proposition 3.5]{Amarilli_2020}.
 \end{description}
 \end{succinctnessclaim}
 
@@ -906,15 +906,6 @@ As defined by \citet{Amarilli_2020}, \langref{dec-DNNF} is the subset of \langre
 \status{\poly}
 \begin{description}
 As defined by \citet{Amarilli_2020}, \langref{dec-SDNNF} is the subset of \langref{d-SDNNF} satisfying the decision property, so compilation is trivial.
-\end{description}
-\end{succinctnessclaim}
-
-\begin{succinctnessclaim}
-\source{\langref{dec-SDNNF}}
-\target{\langref{OBDD}}
-\status{\unknownpolyquasi}
-\begin{description}
-
 \end{description}
 \end{succinctnessclaim}
 
@@ -941,16 +932,7 @@ For any fixed vtree $T$, \langfam{dec-SDNNF}{T} is the subset of \langfam{d-SDNN
 \target{\langref{nFBDD}}
 \status{\nopolyunknownquasi}
 \begin{description}
-
-\end{description}
-\end{succinctnessclaim}
-
-\begin{succinctnessclaim}
-\source{\langfam{dec-SDNNF}{T}}
-\target{\langfam{OBDD}{<}}
-\status{\unknownpolyquasi}
-\begin{description}
-
+\citet[Proposition 3.10]{Amarilli_2020} construct polynomial-size decision structured circuits over a sequence of vtrees whose functions require superpolynomial size in every \langref{nFBDD}. The same family witnesses the common lower bound with the source vtrees from the construction.
 \end{description}
 \end{succinctnessclaim}
 
@@ -977,7 +959,7 @@ For any fixed vtree $T$, \langfam{dec-SDNNF}{T} is the subset of \langfam{d-SDNN
 \target{\langref{FBDD}}
 \status{\noquasi}
 \begin{description}
-\citet[Theorem 2]{TCZ_Forthcoming} proves that the generalized weighted sum function $GWS_n : \{0, 1\}^n \mapsto \{0, 1\}$ has \langfam{cSDD}{T} size $O(n^3)$ and \langref{FBDD} size $2^{\Omega(n)}.$
+\citet[Theorem 2]{kahdian2027tractable} proves that the generalized weighted sum function $GWS_n : \{0, 1\}^n \mapsto \{0, 1\}$ has \langfam{cSDD}{T} size $O(n^3)$ and \langref{FBDD} size $2^{\Omega(n)}.$
 \end{description}
 \end{succinctnessclaim}
 
@@ -1267,7 +1249,7 @@ Construct a right-linear vtree from the variable order, then rewrite each decisi
 \target{\langref{OBDD}}
 \translator{yes}
 \begin{description}
-As defined by \citet{TCZ_Forthcoming}, for each order $<$, \langfam{OBDD}{<} is a subset of \langref{OBDD}. Therefore, a polynomial compilation is trivial.
+As defined by \citet{kahdian2027tractable}, for each order $<$, \langfam{OBDD}{<} is a subset of \langref{OBDD}. Therefore, a polynomial compilation is trivial.
 \end{description}
 \end{translationclaim}
 

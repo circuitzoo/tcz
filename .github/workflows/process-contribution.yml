@@ -1,12 +1,21 @@
 name: Process Data Contribution
 
 on:
-  repository_dispatch:
-    types: [data-contribution]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: GitHub issue number containing the sandbox contribution
+        required: true
+        type: number
+
+concurrency:
+  group: contribution-${{ inputs.issue }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
   pull-requests: write
+  issues: read
 
 jobs:
   process-contribution:
@@ -24,51 +33,22 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Extract contribution data
+      - name: Import sandbox edits from the selected issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ inputs.issue }}
         run: |
-          cat <<'JSON' > contribution.json
-          ${{ toJson(github.event.client_payload) }}
-          JSON
-          cat contribution.json
-
-      - name: Validate sandbox contribution payload
-        run: |
-          node <<'EOF'
-          const fs = require('fs');
-          const raw = fs.readFileSync('contribution.json', 'utf8');
-          if (!raw.trim()) {
-            throw new Error('Contribution payload is empty.');
-          }
-          const payload = JSON.parse(raw);
-          if (!payload || typeof payload !== 'object') {
-            throw new Error('Contribution payload is malformed.');
-          }
-          if (!payload.submissionId) {
-            throw new Error('submissionId is required.');
-          }
-          if (
-            !payload.contributor ||
-            typeof payload.contributor.name !== 'string' ||
-            !payload.contributor.name.trim() ||
-            typeof payload.contributor.email !== 'string' ||
-            !payload.contributor.email.trim()
-          ) {
-            throw new Error('Contributor name and email are required.');
-          }
-          const edits = payload.sandbox && Array.isArray(payload.sandbox.edits)
-            ? payload.sandbox.edits.length
-            : 0;
-          if (edits === 0) {
-            throw new Error('Sandbox contribution must include at least one edit.');
-          }
-          console.log(`Loaded submission ${payload.submissionId} with ${edits} sandbox edits.`);
-          EOF
+          gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE_NUMBER" > "$RUNNER_TEMP/issue.json"
+          node .github/scripts/import-contribution.mjs "$RUNNER_TEMP/issue.json" contribution.json
 
       - name: Generate contribution files
         run: node --import ./scripts/tsx-register.mjs .github/scripts/generate-contribution.ts
 
       - name: Run LaTeX bijection round-trip
         run: npm run latex:roundtrip
+
+      - name: Regenerate publication material
+        run: npm run generate:publication
 
       - name: Type check
         run: npm run check

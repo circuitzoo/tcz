@@ -18,7 +18,7 @@
 
   let open = $state(false);
   let root: HTMLDivElement | null = $state(null);
-  let search = $state(value ?? '');
+  let search = $state('');
   let modalOpen = $state(false);
   let newAssumption = $state('');
   let previewNewAssumption = $state(false);

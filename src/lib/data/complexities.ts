@@ -28,7 +28,7 @@ export const COMPLEXITIES: Record<string, Complexity> = {
   poly: {
     code: 'poly',
     label: 'Polynomial',
-    description: 'Polynomial compilation exists',
+    description: 'Polynomial-size simulation',
     opDescription: 'Polynomial transformation exists',
     notation: '$\\leq_p$',
     emoji: '🟢',
@@ -41,7 +41,7 @@ export const COMPLEXITIES: Record<string, Complexity> = {
   'no-poly-unknown-quasi': {
     code: 'no-poly-unknown-quasi',
     label: 'No Poly, Quasi Unknown',
-    description: 'No polynomial compilation; quasipolynomial unknown',
+    description: 'Polynomial size ruled out. Quasipolynomial size unknown.',
     opDescription: 'No polynomial transformation; quasipolynomial unknown',
     notation: '$\\nleq_p \\ \\leq_q^?$',
     emoji: '⚠️',
@@ -54,7 +54,7 @@ export const COMPLEXITIES: Record<string, Complexity> = {
   'no-poly-quasi': {
     code: 'no-poly-quasi',
     label: 'No Poly, Quasi Exists',
-    description: 'No polynomial compilation; quasipolynomial exists',
+    description: 'Polynomial size ruled out. Quasipolynomial size established.',
     opDescription: 'No polynomial transformation; quasipolynomial exists',
     notation: '$\\nleq_p \\ \\leq_q$',
     emoji: '⚡',
@@ -94,7 +94,7 @@ export const COMPLEXITIES: Record<string, Complexity> = {
     code: 'unknown',
     internal: true,
     label: 'Unknown',
-    description: 'Unknown whether polynomial compilation exists',
+    description: 'Polynomial size unknown',
     opDescription: 'Unknown whether polynomial transformation exists',
     notation: '$?$',
     emoji: '❔',
@@ -107,7 +107,7 @@ export const COMPLEXITIES: Record<string, Complexity> = {
   'no-quasi': {
     code: 'no-quasi',
     label: 'No Quasi',
-    description: 'No quasipolynomial compilation (implies no polynomial)',
+    description: 'Quasipolynomial size ruled out',
     opDescription: 'No quasipolynomial transformation (implies no polynomial)',
     notation: '$\\nleq_q$',
     emoji: '❌',
@@ -121,7 +121,7 @@ export const COMPLEXITIES: Record<string, Complexity> = {
     code: 'not-poly',
     internal: true,
     label: 'Not Polynomial',
-    description: 'No polynomial compilation',
+    description: 'Polynomial size ruled out',
     opDescription: 'No polynomial transformation',
     notation: '$\\nleq$',
     emoji: '❌',

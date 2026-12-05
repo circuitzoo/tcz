@@ -144,7 +144,7 @@ Use the same shape with `transformationclaim` for transformations.
 (optionally \assuming{<assumption>})
 \begin{description}
 In \thislang, every clause has a polynomial-size representation ...
-\citep{TCZ_Forthcoming}
+\citep{kahdian2027tractable}
 \end{description}
 \end{batchclaim}
 ```

@@ -428,7 +428,7 @@
   let cellSize = $state({ width: 42, height: 34, headerWidth: 72 });
   let lastContainerSize = { width: 0, height: 0 };
   let lastLanguageCount = 0;
-  let lastQuasiSizingMode = showQuasipolynomialSandboxOptions;
+  let lastQuasiSizingMode: boolean | undefined;
   let savedScrollPosition = { left: 0, top: 0 };
   let restoringScroll = false;
 

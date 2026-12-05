@@ -135,6 +135,7 @@ export function refreshDerivedDatabase(database: DatabaseSchema): {
   const newDerived = countDerivedEdges(propagated.adjacencyMatrix);
   database.adjacencyMatrix = propagated.adjacencyMatrix;
   database.translatabilityMatrix = propagated.translatabilityMatrix;
+  database.relationTypes = relationTypes;
   const entityRefHydrated = hydrateEntityReferenceRefs(database);
 
   return {

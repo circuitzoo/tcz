@@ -394,7 +394,7 @@ export function renderGraphLatex(
   ].join('\n');
 }
 
-export function renderSuccinctnessTableLatex(data: GraphData | FilteredGraphData): string {
+function renderRelationTable(data: GraphData | FilteredGraphData, translations: boolean): string {
   const ids = visibleLanguageIds(data);
   const languages = languagesForIds(data, ids);
   const collapsed = isCollapsed(data);
@@ -402,6 +402,17 @@ export function renderSuccinctnessTableLatex(data: GraphData | FilteredGraphData
   const rowLines = languages.map((rowLanguage) => {
     const cells = languages.map((columnLanguage) => {
       if (rowLanguage.id === columnLanguage.id) return '\\ensuremath{=}';
+      if (translations) {
+        const matrix = data.translatabilityMatrix;
+        const source = matrix?.indexByLanguage[columnLanguage.id];
+        const target = matrix?.indexByLanguage[rowLanguage.id];
+        const translation = source === undefined || target === undefined ? null : matrix?.matrix[source]?.[target];
+        return operationCell(translation ? {
+          complexity: translation.status === 'poly' ? 'poly' : 'no-poly-unknown-quasi',
+          assumption: translation.assumption,
+          refs: translation.refs
+        } : undefined);
+      }
       const relation = relationAt(data, columnLanguage.id, rowLanguage.id);
       return relationCell(relation?.status ?? 'unknown-both', Boolean(relation?.assumption), collapsed);
     });
@@ -410,8 +421,10 @@ export function renderSuccinctnessTableLatex(data: GraphData | FilteredGraphData
   const columnSpec = 'l' + 'c'.repeat(languages.length);
 
   return [
-    importInstructions('table', 'tcz-succinctness-table'),
+    importInstructions('table', translations ? 'tcz-translatability-table' : 'tcz-succinctness-table'),
     '% Rows are targets and columns are sources.',
+    ...(translations ? ['% Check means polynomial-time translation exists. A filled dot rules it out.',
+      '% A starred check and hollow dot are conditional. A question mark denotes an open entry.'] : []),
     languageMacros(),
     sharedCellStyles(),
     '\\begin{center}',
@@ -425,6 +438,14 @@ export function renderSuccinctnessTableLatex(data: GraphData | FilteredGraphData
     '}',
     '\\end{center}'
   ].join('\n');
+}
+
+export function renderSuccinctnessTableLatex(data: GraphData | FilteredGraphData): string {
+  return renderRelationTable(data, false);
+}
+
+export function renderTranslatabilityTableLatex(data: GraphData | FilteredGraphData): string {
+  return renderRelationTable(data, true);
 }
 
 function operationTable(

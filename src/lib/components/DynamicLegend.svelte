@@ -1,6 +1,4 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-  import cytoscape from 'cytoscape';
   import type { GraphData, FilteredGraphData, SelectedEdge, KCLanguage, ViewMode } from '../types.js';
   import { QUERIES, TRANSFORMATIONS, resolveLanguageProperties } from '../data/operations.js';
   import MathText from './MathText.svelte';
@@ -71,7 +69,7 @@
       {
         arrow: 'triangle',
         filled: true,
-        description: 'A compiles to B with polynomial size increase.',
+        description: 'A has equivalent representations in B of polynomial size.',
         status: 'poly'
       }
     ],
@@ -89,7 +87,7 @@
       {
         arrow: 'tee',
         filled: false,
-        description: 'A might compile to B with quasipolynomial size increase at best.',
+        description: 'Polynomial size in B is ruled out. The quasipolynomial bound is open.',
         status: 'no-poly-unknown-quasi'
       }
     ],
@@ -98,7 +96,7 @@
       {
         arrow: 'tee',
         filled: true,
-        description: 'A compiles to B with quasipolynomial size increase.',
+        description: 'A has equivalent representations in B of quasipolynomial size.',
         status: 'no-poly-quasi'
       }
     ],
@@ -116,7 +114,7 @@
       {
         arrow: 'square',
         filled: true,
-        description: 'A cannot compile to B with quasipolynomial size increase.',
+        description: 'Quasipolynomial size in B is ruled out.',
         status: 'no-quasi'
       }
     ],
@@ -125,7 +123,7 @@
       {
         arrow: 'square',
         filled: false,
-        description: 'Unknown whether A compiles to B with polynomial size increase.',
+        description: 'Unknown whether A has equivalent representations in B of polynomial size.',
         status: 'unknown'
       }
     ],
@@ -134,7 +132,7 @@
       {
         arrow: 'square',
         filled: false,
-        description: 'Unknown whether A compiles to B.',
+        description: 'The size bounds are open.',
         status: 'unknown-both'
       }
     ]
@@ -300,86 +298,7 @@
     return 'Queries/Transformations';
   });
 
-  let containerRefs = $state<{ [status: string]: HTMLDivElement | null }>({});
 
-  onMount(() => {
-    setTimeout(() => {
-      renderAllGraphs();
-    }, 100);
-  });
-
-  function renderAllGraphs() {
-    displayedGraphEdgeTypes.forEach((edge) => {
-      const container = containerRefs[edge.status];
-      if (!container) {
-        return;
-      }
-
-      // Clear existing instance
-      container.innerHTML = '';
-
-      const cy = cytoscape({
-        container,
-        elements: [
-          { data: { id: 'a', label: 'A' }, position: { x: 20, y: 15 } },
-          { data: { id: 'b', label: 'B' }, position: { x: 80, y: 15 } },
-          { data: { id: 'edge', source: 'a', target: 'b' } }
-        ],
-        style: [
-          {
-            selector: 'node',
-            style: {
-              'width': 22,
-              'height': 22,
-              'background-color': '#ffffff',
-              'border-width': 2,
-              'border-color': '#6b7280',
-              'label': 'data(label)',
-              'color': '#1f2937',
-              'font-size': '11px',
-              'font-weight': 'bold',
-              'text-valign': 'center',
-              'text-halign': 'center'
-            }
-          },
-          {
-            selector: 'edge',
-            style: {
-              'width': 2,
-              'line-color': '#6b7280',
-              'target-arrow-shape': edge.arrow as any,
-              'target-arrow-color': '#6b7280',
-              'target-arrow-fill': edge.filled ? 'filled' : 'hollow',
-              'curve-style': 'straight'
-            }
-          }
-        ],
-        layout: {
-          name: 'preset'
-        } as any,
-        userZoomingEnabled: false,
-        userPanningEnabled: false,
-        boxSelectionEnabled: false,
-        autoungrabify: true,
-        autounselectify: true,
-        minZoom: 1,
-        maxZoom: 1
-      });
-
-      cy.center();
-    });
-  }
-
-  // Re-render when visible edge types change
-  $effect(() => {
-    // Access visibleEdgeTypes to create dependency
-    const types = displayedGraphEdgeTypes;
-    if (Object.keys(containerRefs).length > 0 && viewMode === 'graph') {
-      setTimeout(() => {
-        renderAllGraphs();
-      }, 50);
-    }
-  });
 </script>
 
 <div class="legends-container">
@@ -392,9 +311,21 @@
         <div class="legend-items">
           {#each displayedGraphEdgeTypes as edge (edge.status)}
             <div class="legend-row">
-              <div class="edge-example">
-                <div class="cyto-container" bind:this={containerRefs[edge.status]}></div>
-              </div>
+              <svg class="edge-example" viewBox="0 0 96 32" aria-hidden="true">
+                <path d="M22 16h52" fill="none" stroke="currentColor" stroke-dasharray={edge.filled ? undefined : '4 3'} />
+                <circle cx="12" cy="16" r="10" fill="white" stroke="currentColor" />
+                <circle cx="84" cy="16" r="10" fill="white" stroke="currentColor" />
+                <text x="12" y="20">A</text>
+                <text x="84" y="20">B</text>
+                {#if edge.arrow === 'triangle' || edge.arrow === 'triangle-cross'}
+                  <path d="M65 11l9 5-9 5z" stroke="currentColor" fill={edge.filled ? 'currentColor' : 'white'} />
+                  {#if edge.arrow === 'triangle-cross'}<path d="M63 10l0 12" stroke="currentColor" />{/if}
+                {:else if edge.arrow === 'tee'}
+                  <path d="M72 10v12" stroke="currentColor" stroke-width="2" />
+                {:else}
+                  <rect x="66" y="12" width="8" height="8" stroke="currentColor" fill={edge.filled ? 'currentColor' : 'white'} />
+                {/if}
+              </svg>
               <p class="description">{edge.description}</p>
             </div>
           {/each}
@@ -410,7 +341,7 @@
               <span class="matrix-notation" style="color: {filteredData.complexities.poly?.color ?? '#22c55e'}">
                 <MathText text={'$A \\leq B$'} className="inline" />
               </span>
-              <span class="matrix-description">B compiles to A with polynomial size increase.</span>
+              <span class="matrix-description">B has equivalent representations in A of polynomial size.</span>
             </div>
             {#if hasVisibleConditionalSuccinctness}
               <div class="legend-row matrix-row assumption-row">
@@ -427,13 +358,13 @@
               <span class="matrix-notation" style="color: {filteredData.complexities.poly?.color ?? '#22c55e'}">
                 <MathText text={'$A \\leq_p B$'} className="inline" />
               </span>
-              <span class="matrix-description">B compiles to A with polynomial size increase.</span>
+              <span class="matrix-description">B has equivalent representations in A of polynomial size.</span>
             </div>
             <div class="legend-row matrix-row">
               <span class="matrix-notation" style="color: {filteredData.complexities['no-poly-quasi']?.color ?? '#f97316'}">
                 <MathText text={'$A \\leq_q B$'} className="inline" />
               </span>
-              <span class="matrix-description">B compiles to A with quasipolynomial size increase.</span>
+              <span class="matrix-description">B has equivalent representations in A of quasipolynomial size.</span>
             </div>
             <div class="legend-row matrix-row assumption-row">
               <span class="matrix-notation assumption-marker">
@@ -455,7 +386,7 @@
               <span class="matrix-notation">
                 <span class="derived-swatch" aria-hidden="true"></span>
               </span>
-              <span class="matrix-description">Automated reasoning was used.</span>
+              <span class="matrix-description">The propagator inferred this entry. It may already appear in the literature.</span>
             </div>
           {/if}
         </div>
@@ -475,7 +406,7 @@
       {#if hasVisibleDerivedCells}
         <div class="legend-row">
           <span class="derived-swatch" aria-hidden="true"></span>
-          <span>Automated reasoning was used.</span>
+          <span>The propagator inferred this entry. It may already appear in the literature.</span>
         </div>
       {/if}
     </div>
@@ -516,16 +447,16 @@
   }
 
   .edge-example {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-width: 100px;
+    width: 86px;
+    flex: 0 0 86px;
+    color: #475569;
   }
 
-  .cyto-container {
-    width: 100px;
-    height: 35px;
-    flex-shrink: 0;
+  .edge-example text {
+    font-size: 11px;
+    font-weight: 600;
+    text-anchor: middle;
+    fill: currentColor;
   }
 
   .description {

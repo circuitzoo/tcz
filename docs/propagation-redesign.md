@@ -1,5 +1,10 @@
 # Propagation Redesign
 
+This design document records the original size-relation migration. The current
+engine tracks polynomial-time translation separately and uses it for query
+transfer. See the propagation appendix and the camera-ready audit for the
+current rules and release checks.
+
 This document specifies the replacement for the old propagation route.
 The goal is to separate mathematical fact discovery from human-readable proof
 construction.

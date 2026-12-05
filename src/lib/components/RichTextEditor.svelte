@@ -1,9 +1,8 @@
 <script lang="ts">
   import { browser } from '$app/environment';
   import { onDestroy, tick } from 'svelte';
-  import { EditorState, EditorSelection } from '@codemirror/state';
-  import { EditorView, keymap, placeholder } from '@codemirror/view';
-  import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
+  import { EditorSelection } from '@codemirror/state';
+  import type { EditorView } from '@codemirror/view';
   import MathText from './MathText.svelte';
   import type {
     DirectedSuccinctnessRelation,
@@ -41,7 +40,8 @@
   let referenceModal: HTMLDivElement | null = $state(null);
   let view: EditorView | null = null;
   let editing = $state(false);
-  let draft = $state(value ?? '');
+  let editorLoadFailed = $state(false);
+  let draft = $state('');
   let activePanel = $state<ToolPanel>(null);
   let focusedPicker = $state<string | null>(null);
 
@@ -59,12 +59,12 @@
 
   let relationSourceSearch = $state('');
   let relationTargetSearch = $state('');
-  let relationSourceId = $state(currentLanguage?.id ?? '');
+  let relationSourceId = $state('');
   let relationTargetId = $state('');
 
   let operationLanguageSearch = $state('');
   let operationSearch = $state('');
-  let operationLanguageId = $state(currentLanguage?.id ?? '');
+  let operationLanguageId = $state('');
   let operationCode = $state('');
 
   const sortedReferences = $derived(
@@ -135,34 +135,47 @@
   $effect(() => {
     if (!browser || !editing || !editorHost || view) return;
 
-    view = new EditorView({
-      parent: editorHost,
-      state: EditorState.create({
-        doc: draft,
-        extensions: [
-          history(),
-          EditorView.lineWrapping,
-          placeholder(placeholderText),
-          keymap.of([...defaultKeymap, ...historyKeymap]),
-          EditorView.updateListener.of((update) => {
-            if (update.docChanged) {
-              draft = update.state.doc.toString();
-            }
-          }),
-          EditorView.theme({
-            '&': {
-              minHeight: `${Math.max(rows, 3) * 1.45}rem`
-            },
-            '.cm-content': {
-              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
-              fontSize: '0.86rem'
-            }
-          })
-        ]
-      })
-    });
+    const host = editorHost;
+    let cancelled = false;
+    Promise.all([
+      import('@codemirror/state'),
+      import('@codemirror/view'),
+      import('@codemirror/commands')
+    ]).then(([{ EditorState }, { EditorView, keymap, placeholder }, { defaultKeymap, history, historyKeymap }]) => {
+      if (cancelled) return;
+      editorLoadFailed = false;
+      view = new EditorView({
+        parent: host,
+        state: EditorState.create({
+          doc: draft,
+          extensions: [
+            history(),
+            EditorView.lineWrapping,
+            placeholder(placeholderText),
+            keymap.of([...defaultKeymap, ...historyKeymap]),
+            EditorView.updateListener.of((update) => {
+              if (update.docChanged) {
+                draft = update.state.doc.toString();
+              }
+            }),
+            EditorView.theme({
+              '&': {
+                minHeight: `${Math.max(rows, 3) * 1.45}rem`
+              },
+              '.cm-content': {
+                fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+                fontSize: '0.86rem'
+              }
+            })
+          ]
+        })
+      });
 
-    view.focus();
+      view.focus();
+    }).catch(() => {
+      if (!cancelled) editorLoadFailed = true;
+    });
+    return () => { cancelled = true; };
   });
 
   onDestroy(() => {
@@ -670,6 +683,7 @@
     {/if}
 
     <div class="editor-host" bind:this={editorHost}></div>
+      {#if editorLoadFailed}<textarea aria-label="Edit description" bind:value={draft} rows={rows}></textarea>{/if}
     {#if unresolvedCitationKeys.length}
       <p class="editor-warning">Unknown reference: {unresolvedCitationKeys.join(', ')}</p>
     {/if}

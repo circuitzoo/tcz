@@ -2,7 +2,7 @@
 \subsection{The Algorithm}\label{app:ar-algorithm}
 
 % \oliver{we can worry less about showing how the facts are expressed in FOL and focus more on psuedocode for the actual algorithm, i.e., how does it apply the inference rules, and in what order, and why?}
-Propagation begins with a simple distinction: claims manually entered by a contributor are called \emph{authored}, while \emph{derived} claims must follow from authored claims and possibly other derived claims. The algorithm has two jobs: discovering facts; and drafting short, human-readable proof sketches, including citations and assumptions.
+Propagation begins with a simple distinction: claims manually entered by a contributor are called \emph{authored}, while \emph{derived} claims must follow from authored claims and possibly other derived claims. The algorithm derives entries from recorded premises and drafts short proof certificates with citations and assumptions. Inferred entries include results already stated in the literature.
 
 For performance purposes, we split propagation into two engines: a Datalog fact-finder and a custom proof writer. The proof writer finds human-readable certificates for the facts identified by Datalog.
 
@@ -41,17 +41,17 @@ itself rule out polynomial-size target representations.
 % \end{aligned}
 % \]
 
-\textbf{Candidate discovery.} The Datalog engine is responsible for discovering ``candidate'' facts. It is important to note that these facts are candidates for \emph{certification}, not for proof.
+\textbf{Candidate discovery.} Datalog computes the closure of the recorded claims. The proof writer then certifies each candidate and records the assumptions used by its premises.
 % \renato{This sentence reads weird. A bit confusing. Needs rewriting.}
 
-The rule families we use follow from the inference rules (1)--(7):
+In the rules below, $q$ ranges over queries, $\mathsf{Le}$ denotes a size bound, and $\mathsf{TransP}$ denotes polynomial-time translation.
 \begin{footnotesize}
 \begin{align*}
 \mathsf{Le}(A,C)&\texttt{:-}\mathsf{Le}(A,B),\mathsf{Le}(B,C),\\
 \mathsf{NotLe}(X,Y)&\texttt{:-}\mathsf{Le}(C,X),\mathsf{NotLe}(C,D),\mathsf{Le}(Y,D),\\
-\mathsf{Supports}(A,q)&\texttt{:-}\mathsf{Le}(A,B),\mathsf{Supports}(B,q),\\
-\mathsf{NotSupports}(B,q)&\texttt{:-}\mathsf{Le}(A,B),\mathsf{NotSupports}(A,q),\\
-\mathsf{NotLe}(B,A)&\texttt{:-}\mathsf{Supports}(A,q),\mathsf{NotSupports}(B,q).\\
+\mathsf{Supports}(A,q)&\texttt{:-}\mathsf{TransP}(A,B),\mathsf{Supports}(B,q),\\
+\mathsf{NotSupports}(B,q)&\texttt{:-}\mathsf{TransP}(A,B),\mathsf{NotSupports}(A,q),\\
+\mathsf{NotTransP}(B,A)&\texttt{:-}\mathsf{Supports}(A,q),\mathsf{NotSupports}(B,q).\\
 \end{align*}
 \end{footnotesize}
 % \renato{We should connect these rules with the inference rules (1)--(7) above.}
@@ -61,7 +61,7 @@ The rule families we use follow from the inference rules (1)--(7):
 % ; succinctness or tractability claims may be tested \renato{Tested for what? The requirements? This and the next sentence feel too much like implementation details}, but the simplest batch claims simply list the languages for which the claim applies.
 
 
-\Cref{tab:operation-lemmas} gives the full list of operation lemmas. We check each of these lemmas and their contrapositives. These all follow straightforwardly from definitions; see \citet{darwiche2002knowledge}.
+\Cref{tab:operation-lemmas} gives the full list of operation lemmas. We check each of these lemmas and their contrapositives. These all follow straightforwardly from definitions; see \citet{Darwiche_2002}.
 \begin{table}[t]
 \centering
 \scriptsize
@@ -109,9 +109,9 @@ Once facts and rules are properly encoded into first-order logic, a Datalog engi
 % \renato{Can we give a little bit more context for this paragraph? Seems a little bit out of place, as in why introduce this here?}
 
 
-We define a \emph{clean} proof as one written without assumptions and a \emph{dirty} proof as one with assumptions. We broadly prefer a clean proof to a dirty proof unless the dirty proof.
+We define a \emph{clean} proof as one written without assumptions and a \emph{dirty} proof as one with assumptions. We certify unconditional proofs first and then certify proofs that depend on assumptions.
 
-An \emph{authored} fact comes explicitly from the literature with a citation. When writing certificates, such facts are preferable to facts certified by the engine, which are called \emph{derived}.
+An \emph{authored} fact is explicitly recorded with its supporting argument and sources. When writing certificates, such facts are preferable to facts certified by the engine, which are called \emph{derived}.
 
 To formalize this preference order, let
 \[

@@ -1,3 +1,4 @@
+import { authoredRelation } from './authored-relation.js';
 import type {
   DirectedSuccinctnessRelation,
   GraphData,
@@ -65,6 +66,7 @@ export type SandboxEdit =
 
 export interface SandboxState {
   edits: SandboxEdit[];
+  active: boolean;
   updatedAt: string;
 }
 
@@ -279,7 +281,12 @@ function ensureLanguageInMatrix(data: GraphData, languageId: string): void {
   }
 }
 
-function setSandboxTranslatability(data: GraphData, edit: Extract<SandboxEdit, { kind: 'edge' }>, status: string | null): void {
+function setSandboxTranslatability(
+  data: GraphData,
+  edit: Extract<SandboxEdit, { kind: 'edge' }>,
+  status: string | null,
+  assumption?: string
+): void {
   if (edit.translatable === undefined) return;
   const source = data.adjacencyMatrix.indexByLanguage[edit.sourceId];
   const target = data.adjacencyMatrix.indexByLanguage[edit.targetId];
@@ -290,15 +297,19 @@ function setSandboxTranslatability(data: GraphData, edit: Extract<SandboxEdit, {
     indexByLanguage: { ...data.adjacencyMatrix.indexByLanguage },
     matrix: Array.from({ length: n }, () => Array(n).fill(null))
   };
-  data.translatabilityMatrix.matrix[source][target] = status === 'poly'
-    ? {
-        status: edit.translatable ? 'poly' : 'no-poly',
-        refs: [...(edit.refs ?? [])],
-        ...(edit.description?.trim() ? { description: edit.description.trim() } : {}),
-        derived: false,
-        origin: 'authored'
-      }
-    : null;
+  const existing = data.translatabilityMatrix.matrix[source][target];
+  if (status === 'poly' && edit.translatable) {
+    data.translatabilityMatrix.matrix[source][target] = {
+      status: 'poly',
+      refs: [...(edit.refs ?? existing?.refs ?? [])],
+      ...(edit.description?.trim() && { description: edit.description.trim() }),
+      ...(assumption && { assumption }),
+      derived: false,
+      origin: 'authored'
+    };
+  } else if (existing?.status === 'poly') {
+    data.translatabilityMatrix.matrix[source][target] = null;
+  }
 }
 
 function applyReferenceEdit(data: GraphData, edit: Extract<SandboxEdit, { kind: 'reference' }>): void {
@@ -365,12 +376,15 @@ function applyLanguageMetadataEdit(data: GraphData, edit: Extract<SandboxEdit, {
 function applyEdgeEdit(data: GraphData, edit: Extract<SandboxEdit, { kind: 'edge' }>): void {
   const sourceIdx = data.adjacencyMatrix.indexByLanguage[edit.sourceId];
   const targetIdx = data.adjacencyMatrix.indexByLanguage[edit.targetId];
-  if (sourceIdx === undefined || targetIdx === undefined || sourceIdx === targetIdx) return;
+  if (sourceIdx === undefined || targetIdx === undefined || sourceIdx === targetIdx) {
+    throw new Error(`Invalid sandbox relation endpoints: ${edit.sourceId} → ${edit.targetId}`);
+  }
 
   const existing = data.adjacencyMatrix.matrix[sourceIdx][targetIdx] ?? null;
-  const status = normalizeSandboxEdgeStatus(edit.status, existing);
+  const status = normalizeSandboxEdgeStatus(edit.status, authoredRelation(existing));
   if (!status) {
     data.adjacencyMatrix.matrix[sourceIdx][targetIdx] = null;
+    setSandboxTranslatability(data, edit, null);
     return;
   }
 
@@ -405,7 +419,7 @@ function applyEdgeEdit(data: GraphData, edit: Extract<SandboxEdit, { kind: 'edge
   }
 
   data.adjacencyMatrix.matrix[sourceIdx][targetIdx] = relation;
-  setSandboxTranslatability(data, edit, status);
+  setSandboxTranslatability(data, edit, status, assumptionText);
 }
 
 function normalizeSandboxEdgeStatus(
@@ -472,7 +486,7 @@ function edgeQuasiDescriptionForEdit(
 
 function applyOperationEdit(data: GraphData, edit: Extract<SandboxEdit, { kind: 'operation' }>): void {
   const language = data.languages.find((item) => item.id === edit.languageId);
-  if (!language) return;
+  if (!language) throw new Error(`Cannot edit an operation on unknown language "${edit.languageId}".`);
 
   language.properties ??= {};
   const supportMap = edit.operationType === 'query'

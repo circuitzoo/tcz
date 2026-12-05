@@ -83,7 +83,7 @@
 \operation{\ANDC}
 \status{\nopolyunknownquasi}
 \begin{description}
-In the language \thislang, every clause has a polynomial-size representation. If \thislang supported $\land$C, then every \langref{CNF} could be compiled into \thislang by conjoining the translated clauses. This contradicts \nocompilespoly{\langref{CNF}}{\thislang} \citep{TCZ_Forthcoming}.
+In the language \thislang, every clause has a polynomial-size representation. If \thislang supported $\land$C, then every \langref{CNF} could be compiled into \thislang by conjoining the translated clauses. This contradicts \nocompilespoly{\langref{CNF}}{\thislang} \citep{kahdian2027tractable}.
 
 Alternatively, since \thislang does not support Bounded Conjunction in quasipolynomial time, intractability of Conjunction is immediate. \citep{Darwiche_2002}
 \end{description}
@@ -94,7 +94,7 @@ Alternatively, since \thislang does not support Bounded Conjunction in quasipoly
 \operation{\ANDC}
 \status{\nopolyunknownquasi}
 \begin{description}
-In the language \thislang, every clause has a polynomial-size representation. If \thislang supported $\land$C, then every \langref{CNF} could be compiled into \thislang by conjoining the translated clauses. This contradicts \nocompilespoly{\langref{CNF}}{\thislang} \citep{TCZ_Forthcoming}.
+In the language \thislang, every clause has a polynomial-size representation. If \thislang supported $\land$C, then every \langref{CNF} could be compiled into \thislang by conjoining the translated clauses. This contradicts \nocompilespoly{\langref{CNF}}{\thislang} \citep{kahdian2027tractable}.
 \end{description}
 \end{batchclaim}
 
@@ -103,7 +103,7 @@ In the language \thislang, every clause has a polynomial-size representation. If
 \operation{\ANDBC}
 \status{\nopolyunknownquasi}
 \begin{description}
-There are Boolean functions $f,g:\{0,1\}^n\to\{0,1\}$, each computable by \langref{OBDD}{s} of size $O(n)$, such that any \langref{DNNF} computing $f\land g$ has size $2^{\Omega(\sqrt{n})}$ \citep{TCZ_Forthcoming}.
+There are Boolean functions $f,g:\{0,1\}^n\to\{0,1\}$, each computable by \langref{OBDD}{s} of size $O(n)$, such that any \langref{DNNF} computing $f\land g$ has size $2^{\Omega(\sqrt{n})}$ \citep{kahdian2027tractable}.
 
 As a result, because \compilespoly{\langref{OBDD}}{\thislang} and \compilespoly{\thislang}{\langref{DNNF}}, \thislang cannot support bounded conjunction in polynomial time.
 \end{description}
@@ -114,7 +114,7 @@ As a result, because \compilespoly{\langref{OBDD}}{\thislang} and \compilespoly{
 \operation{\ORBC}
 \status{\nopolyunknownquasi}
 \begin{description}
-There are Boolean functions $f,g:\{0,1\}^n\to\{0,1\}$, each computable by \langref{OBDD}{s} of size $O(n)$, such that any \langref{SDNNF} computing $f\lor g$ has size $2^{\Omega(\sqrt{n})}$ \citep{TCZ_Forthcoming}.
+There are Boolean functions $f,g:\{0,1\}^n\to\{0,1\}$, each computable by \langref{OBDD}{s} of size $O(n)$, such that any \langref{SDNNF} computing $f\lor g$ has size $2^{\Omega(\sqrt{n})}$ \citep{kahdian2027tractable}.
 
 As a result, because \compilespoly{\langref{OBDD}}{\thislang} and \compilespoly{\thislang}{\langref{SDNNF}}, \thislang cannot support bounded disjunction in polynomial time.
 \end{description}
@@ -125,7 +125,7 @@ As a result, because \compilespoly{\langref{OBDD}}{\thislang} and \compilespoly{
 \operation{\ORBC}
 \status{\nopolyunknownquasi}
 \begin{description}
-There are Boolean functions $f,g:\{0,1\}^n\to\{0,1\}$, each computable by \langref{OBDD}{s} of size $O(n)$, such that any \langref{d-DNNF} computing $f\lor g$ has size $2^{\Omega(\sqrt{n})}$ \citep{TCZ_Forthcoming}.
+There are Boolean functions $f,g:\{0,1\}^n\to\{0,1\}$, each computable by \langref{OBDD}{s} of size $O(n)$, such that any \langref{d-DNNF} computing $f\lor g$ has size $2^{\Omega(\sqrt{n})}$ \citep{kahdian2027tractable}.
 
 As a result, because \compilespoly{\langref{OBDD}}{\thislang} and \compilespoly{\thislang}{\langref{d-DNNF}}, \thislang cannot support bounded disjunction in polynomial time.
 
@@ -147,7 +147,7 @@ Note that \citet[Theorem 9]{Bova_2016} proves the lower bound without explicitly
 \operation{\SFO}
 \status{\nopolyunknownquasi}
 \begin{description}
-If \thislang supported SFO in polynomial time, then given two \thislang circuits $f$ and $g$ we could form the decision $(x \land f) \lor (\neg x \land g)$ with only constant overhead and forget $x$, yielding $f \lor g$. This would give polynomial-time Bounded Disjunction for \thislang, contradicting the lower bound of \citet{Vinall-Smeeth_2024}. \citep{TCZ_Forthcoming}
+If \thislang supported SFO in polynomial time, then given two \thislang circuits $f$ and $g$ we could form the decision $(x \land f) \lor (\neg x \land g)$ with only constant overhead and forget $x$, yielding $f \lor g$. This would give polynomial-time Bounded Disjunction for \thislang, contradicting the lower bound of \citet{Vinall-Smeeth_2024}. \citep{kahdian2027tractable}
 \end{description}
 \end{batchclaim}
 
@@ -165,7 +165,7 @@ If \thislang supported SFO in polynomial time, then given two \thislang circuits
 \operation{\ORC}
 \status{\nopolyunknownquasi}
 \begin{description}
-In the language \thislang, every term has a polynomial-size representation. If \thislang supported $\lor$C, then every \langref{DNF} could be compiled into \thislang by disjoining the translated terms. This contradicts \nocompilespoly{\langref{DNF}}{\thislang} \citep{TCZ_Forthcoming}.
+In the language \thislang, every term has a polynomial-size representation. If \thislang supported $\lor$C, then every \langref{DNF} could be compiled into \thislang by disjoining the translated terms. This contradicts \nocompilespoly{\langref{DNF}}{\thislang} \citep{kahdian2027tractable}.
 
 Alternatively, since \thislang does not support Bounded Disjunction in quasipolynomial time, intractability of Disjunction is immediate. \citep{Darwiche_2002}
 \end{description}
@@ -176,7 +176,7 @@ Alternatively, since \thislang does not support Bounded Disjunction in quasipoly
 \operation{\ORC}
 \status{\nopolyunknownquasi}
 \begin{description}
-In the language \thislang, every term has a polynomial-size representation. If \thislang supported $\lor$C, then every \langref{DNF} could be compiled into \thislang by disjoining the translated terms. This contradicts \nocompilespoly{\langref{DNF}}{\thislang} \citep{TCZ_Forthcoming}. \citep{Darwiche_2002}
+In the language \thislang, every term has a polynomial-size representation. If \thislang supported $\lor$C, then every \langref{DNF} could be compiled into \thislang by disjoining the translated terms. This contradicts \nocompilespoly{\langref{DNF}}{\thislang} \citep{kahdian2027tractable}. \citep{Darwiche_2002}
 \end{description}
 \end{batchclaim}
 
@@ -195,7 +195,7 @@ If \thislang supported FO, then the consistency of any \langref{CNF} representat
 \operation{\FO}
 \status{\nopolyunknownquasi}
 \begin{description}
-For every \langref{DNF} representation $\Gamma$, \citet{TCZ_Forthcoming} constructs a polynomial-size \langfam{OBDD}{<}
+For every \langref{DNF} representation $\Gamma$, \citet{kahdian2027tractable} constructs a polynomial-size \langfam{OBDD}{<}
 representation $B_\Gamma$ over fresh selector variables $V$ such that $\Gamma \equiv \exists V.B_\Gamma$. Moreover, \compilespoly{\langfam{OBDD}{<}}{\thislang}, so $B_\Gamma$ has an equivalent polynomial-size \thislang representation. If \thislang supported FO in polynomial time, forgetting $V$ from this representation would yield a polynomial-size \thislang representation of $\Gamma$. This contradicts \nocompilespoly{\langref{DNF}}{\thislang}.
 \end{description}
 \end{batchclaim}
@@ -502,7 +502,7 @@ Given a \langref{MODS} formula $\Sigma$ and a set $X$, the \langref{MODS} repres
 \operation{\ORC}
 \status{\poly}
 \begin{description}
-Disjunction of \langref{nFBDD} formulas is obtained by adding a top-level nondeterministic $\lor$-node whose children are the input formulas. This preserves the free read-once property. \citep{TCZ_Forthcoming}
+Disjunction of \langref{nFBDD} formulas is obtained by adding a top-level nondeterministic $\lor$-node whose children are the input formulas. This preserves the free read-once property. \citep{kahdian2027tractable}
 \end{description}
 \end{transformationclaim}
 
@@ -520,7 +520,7 @@ Conditioning is easy on branching programs: replace each decision node labeled b
 \operation{\FO}
 \status{\poly}
 \begin{description}
-To forget a variable, replace each decision node labeled by that variable with a nondeterministic $\lor$-node over its two children. Repeating this for all forgotten variables preserves the free read-once property and computes existential quantification. \citep{TCZ_Forthcoming}
+To forget a variable, replace each decision node labeled by that variable with a nondeterministic $\lor$-node over its two children. Repeating this for all forgotten variables preserves the free read-once property and computes existential quantification. \citep{kahdian2027tractable}
 \end{description}
 \end{transformationclaim}
 
@@ -565,7 +565,7 @@ Conditioning is easy on branching programs: replace each decision node labeled b
 \operation{\FO}
 \status{\poly}
 \begin{description}
-To forget a variable, replace each decision node labeled by that variable with a nondeterministic $\lor$-node over its two children. Repeating this for all forgotten variables preserves the ordered decision-diagram property and computes existential quantification. \citep{TCZ_Forthcoming}
+To forget a variable, replace each decision node labeled by that variable with a nondeterministic $\lor$-node over its two children. Repeating this for all forgotten variables preserves the ordered decision-diagram property and computes existential quantification. \citep{kahdian2027tractable}
 \end{description}
 \end{transformationclaim}
 
@@ -961,7 +961,7 @@ For each fixed vtree $T$, a \langfam{dec-SDNNF}{T} can be viewed as a decision d
 \operation{\ORC}
 \status{\poly}
 \begin{description}
-Disjunction of \langfam{nOBDD}{<}{s} is obtained by adding a top-level nondeterministic $\lor$-node whose children are the input formulas. Since all inputs respect the same fixed order $<$, the result is still a \langfam{nOBDD}{<} formula. \citep{TCZ_Forthcoming}
+Disjunction of \langfam{nOBDD}{<}{s} is obtained by adding a top-level nondeterministic $\lor$-node whose children are the input formulas. Since all inputs respect the same fixed order $<$, the result is still a \langfam{nOBDD}{<} formula. \citep{kahdian2027tractable}
 \end{description}
 \end{transformationclaim}
 
@@ -988,7 +988,7 @@ Conditioning is easy on branching programs: replace each decision node labeled b
 \operation{\FO}
 \status{\poly}
 \begin{description}
-To forget a variable, replace each decision node labeled by that variable with a nondeterministic $\lor$-node over its two children. Repeating this for all forgotten variables preserves the fixed order $<$ and computes existential quantification. \citep{TCZ_Forthcoming}
+To forget a variable, replace each decision node labeled by that variable with a nondeterministic $\lor$-node over its two children. Repeating this for all forgotten variables preserves the fixed order $<$ and computes existential quantification. \citep{kahdian2027tractable}
 \end{description}
 \end{transformationclaim}
 
