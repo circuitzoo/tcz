@@ -112,7 +112,15 @@ async function inlineCssAssets(css, cssPath) {
   return css;
 }
 
-async function inlinePublicationAssets(text) {
+async function inlinePublicationAssets(text, javascriptFile) {
+  if (javascriptFile) {
+    const references = text.matchAll(/new URL\("((?:\.\.\/)?assets\/zoo-[a-z-]+\.[\w-]+\.tex)",import\.meta\.url\)\.href/g);
+    for (const [expression, relativePath] of references) {
+      const contents = await fs.readFile(path.resolve(path.dirname(javascriptFile), relativePath));
+      text = text.replaceAll(expression, JSON.stringify(`data:text/x-tex;base64,${contents.toString('base64')}`));
+    }
+  }
+
   const urls = new Set(text.match(/\/_app\/immutable\/assets\/zoo-[a-z-]+\.[\w-]+\.tex|\/favicon\.svg/g));
   for (const url of urls) {
     const mediaType = url.endsWith('.tex') ? 'text/x-tex' : 'image/svg+xml';
@@ -175,7 +183,7 @@ async function bundlePage(bootSource, workerSource, page) {
             });
             // The dependency list is empty, so Vite's optional base URL is unnecessary.
             contents = contents.replace(/,(\[\]|void 0),import\.meta\.url\)/g, ',$1)');
-            contents = await inlinePublicationAssets(contents);
+            contents = await inlinePublicationAssets(contents, file);
             return { contents, loader: 'js' };
           });
         }
