@@ -1201,28 +1201,29 @@
       }
     } else if (type === 'op' && parts[1] && parts[2]) {
       const langId = parts[1];
-      const opCode = parts[2];
+      const opCode = displayCodeToSafeKey(parts[2]);
       const lang = data.languages.find(l => l.id === langId);
-      if (lang) {
-        const opDef = QUERIES[opCode] ?? TRANSFORMATIONS[opCode];
+      const opDef = Object.hasOwn(QUERIES, opCode) ? QUERIES[opCode]
+        : Object.hasOwn(TRANSFORMATIONS, opCode) ? TRANSFORMATIONS[opCode] : undefined;
+      if (lang && opDef) {
         const opType: 'query' | 'transformation' = opCode in QUERIES ? 'query' : 'transformation';
         const supportMap = opType === 'query' ? lang.properties?.queries : lang.properties?.transformations;
-        const support = supportMap?.[opCode];
+        const support = supportMap?.[opCode] ?? supportMap?.[opDef.code];
         if (support) {
-          const opLabel = opDef?.label ?? opCode;
           selectedNode = null;
           selectedEdge = null;
           selectedOperation = null;
           selectedOperationCell = {
             language: lang,
-            operationCode: opCode,
-            operationLabel: opLabel,
+            operationCode: opDef.code,
+            operationLabel: opDef.label,
             operationType: opType,
-            support: { ...support, code: opCode, label: opLabel }
+            support: { ...support, code: opDef.code, label: opDef.label }
           };
           // Switch to appropriate operations view
-          if (viewMode !== 'queries' && viewMode !== 'transforms') {
-            viewMode = opType === 'query' ? 'queries' : 'transforms';
+          const operationView = opType === 'query' ? 'queries' : 'transforms';
+          if (viewMode !== operationView) {
+            viewMode = operationView;
             filterStates = computeEffectiveFilterState(languageFilters, edgeFilters, viewMode, filterDeltas);
           }
         }

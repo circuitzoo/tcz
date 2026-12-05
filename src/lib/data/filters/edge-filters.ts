@@ -1,6 +1,7 @@
 import type { DirectedSuccinctnessRelation, EdgeFilter, GraphData } from '../../types.js';
 import { mapRelationsInDataset, mapLanguagesInDataset } from '../transforms.js';
 import { applyTransitiveReduction } from './transitive-filters.js';
+import { succinctnessBoundAssumptions } from '../complexities.js';
 
 /**
  * A classifier function that determines if an edge matches a certain criterion.
@@ -78,7 +79,9 @@ export const polyDisplay: EdgeFilter<boolean> = {
           newStatus = 'unknown';
           break;
       }
-      return newStatus === relation.status ? relation : { ...relation, status: newStatus };
+      if (newStatus === relation.status) return relation;
+      const [primaryAssumption] = succinctnessBoundAssumptions(relation);
+      return { ...relation, status: newStatus, assumption: newStatus === 'unknown' ? undefined : primaryAssumption };
     });
 
     // Keep operations views consistent with the succinctness collapse by mapping

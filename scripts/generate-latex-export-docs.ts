@@ -22,7 +22,7 @@ const EXPORTS: Array<{ viewMode: ViewMode; title: string; filename: string; tran
 
 function standaloneDocument(title: string, fragment: string, isGraph: boolean): string {
   const body = isGraph
-    ? ['\\begin{center}', fragment, '\\end{center}'].join('\n')
+    ? ['\\begin{center}', '\\resizebox{\\linewidth}{!}{%', fragment, '}', '\\end{center}'].join('\n')
     : fragment;
   return [
     '% =============================',

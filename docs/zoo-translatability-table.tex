@@ -28,8 +28,6 @@
 % The export already constrains wide tables to \textwidth.
 % -----------------------------------------------------------------------------
 % Rows are targets and columns are sources.
-% Check means polynomial-time translation exists. A filled dot rules it out.
-% A starred check and hollow dot are conditional. A question mark denotes an open entry.
 % Override these before \input if your paper has its own language-name style.
 \providecommand{\langref}[1]{\textbf{#1}}
 \providecommand{\langfam}[2]{\textbf{#1$_{#2}$}}
@@ -39,9 +37,13 @@
 \providecommand{\TCZCellNoPolyUnknownQuasiConditional}{\ensuremath{\not\leq_p^{\ast}\;\leq_q^{?}}}
 \providecommand{\TCZCellNoPolyQuasi}{\ensuremath{\not\leq_p\;\leq_q}}
 \providecommand{\TCZCellNoPolyQuasiConditional}{\ensuremath{\not\leq_p^{\ast}\;\leq_q}}
+\providecommand{\TCZCellNoPolyQuasiQuasiConditional}{\ensuremath{\not\leq_p\;\leq_q^{\ast}}}
+\providecommand{\TCZCellNoPolyQuasiBothConditional}{\ensuremath{\not\leq_p^{\ast}\;\leq_q^{\ast}}}
 \providecommand{\TCZCellUnknownPolyQuasi}{\ensuremath{\leq_p^{?}\;\leq_q}}
+\providecommand{\TCZCellUnknownPolyQuasiConditional}{\ensuremath{\leq_p^{?}\;\leq_q^{\ast}}}
 \providecommand{\TCZCellUnknownBoth}{\ensuremath{?}}
 \providecommand{\TCZCellNoQuasi}{\ensuremath{\not\leq_q}}
+\providecommand{\TCZCellNoQuasiConditional}{\ensuremath{\not\leq_q^{\ast}}}
 \providecommand{\TCZCellPolyCollapsed}{\ensuremath{\leq}}
 \providecommand{\TCZCellPolyCollapsedConditional}{\ensuremath{\leq^{\ast}}}
 \providecommand{\TCZCellNotPolyCollapsed}{\ensuremath{\not\leq}}
@@ -53,9 +55,14 @@
 \providecommand{\TCZOperationNoPolyConditional}{\ensuremath{\circ}}
 \providecommand{\TCZOperationUnknown}{\ensuremath{?}}
 \begin{center}
+\small
+Rows are targets and columns are sources.\par\smallskip
+\TCZOperationPoly{} A polynomial-time translation exists. \TCZOperationNoPoly{} Polynomial time is ruled out. \TCZOperationPolyConditional{} and \TCZOperationNoPolyConditional{} mark conditional results. \TCZOperationUnknown{} marks an open result.
+\par\medskip
 \scriptsize
+\renewcommand{\arraystretch}{1.15}
 \setlength{\tabcolsep}{3pt}
-\resizebox{\textwidth}{!}{%
+\resizebox{\linewidth}{!}{%
 \begin{tabular}{lcccccccccccccccccccccccccccccc}
  & \rotatebox{90}{\langref{NNF}} & \rotatebox{90}{\langref{DNNF}} & \rotatebox{90}{\langref{nFBDD}} & \rotatebox{90}{\langref{SDNNF}} & \rotatebox{90}{\langfam{SDNNF}{T}} & \rotatebox{90}{\langref{d-DNNF}} & \rotatebox{90}{\langref{nOBDD}} & \rotatebox{90}{\langfam{nOBDD}{<}} & \rotatebox{90}{\langref{uFBDD}} & \rotatebox{90}{\langref{d-SDNNF}} & \rotatebox{90}{\langfam{d-SDNNF}{T}} & \rotatebox{90}{\langref{dec-DNNF}} & \rotatebox{90}{\langref{FBDD}} & \rotatebox{90}{\langref{uOBDD}} & \rotatebox{90}{\langfam{uOBDD}{<}} & \rotatebox{90}{\langref{SDD}} & \rotatebox{90}{\langfam{SDD}{T}} & \rotatebox{90}{\langref{cSDD}} & \rotatebox{90}{\langfam{cSDD}{T}} & \rotatebox{90}{\langref{dec-SDNNF}} & \rotatebox{90}{\langfam{dec-SDNNF}{T}} & \rotatebox{90}{\langref{OBDD}} & \rotatebox{90}{\langref{TDD}} & \rotatebox{90}{\langfam{OBDD}{<}} & \rotatebox{90}{\langfam{TDD}{T}} & \rotatebox{90}{\langref{CNF}} & \rotatebox{90}{\langref{PI}} & \rotatebox{90}{\langref{DNF}} & \rotatebox{90}{\langref{IP}} & \rotatebox{90}{\langref{MODS}} \\ \hline
 \langref{NNF} & \ensuremath{=} & \TCZOperationPoly & \TCZOperationPoly & \TCZOperationPoly & \TCZOperationPoly & \TCZOperationPoly & \TCZOperationPoly & \TCZOperationPoly & \TCZOperationPoly & \TCZOperationPoly & \TCZOperationPoly & \TCZOperationPoly & \TCZOperationPoly & \TCZOperationPoly & \TCZOperationPoly & \TCZOperationPoly & \TCZOperationPoly & \TCZOperationPoly & \TCZOperationPoly & \TCZOperationPoly & \TCZOperationPoly & \TCZOperationPoly & \TCZOperationPoly & \TCZOperationPoly & \TCZOperationPoly & \TCZOperationPoly & \TCZOperationPoly & \TCZOperationPoly & \TCZOperationPoly & \TCZOperationPoly \\

@@ -54,9 +54,13 @@
 \providecommand{\TCZCellNoPolyUnknownQuasiConditional}{\ensuremath{\not\leq_p^{\ast}\;\leq_q^{?}}}
 \providecommand{\TCZCellNoPolyQuasi}{\ensuremath{\not\leq_p\;\leq_q}}
 \providecommand{\TCZCellNoPolyQuasiConditional}{\ensuremath{\not\leq_p^{\ast}\;\leq_q}}
+\providecommand{\TCZCellNoPolyQuasiQuasiConditional}{\ensuremath{\not\leq_p\;\leq_q^{\ast}}}
+\providecommand{\TCZCellNoPolyQuasiBothConditional}{\ensuremath{\not\leq_p^{\ast}\;\leq_q^{\ast}}}
 \providecommand{\TCZCellUnknownPolyQuasi}{\ensuremath{\leq_p^{?}\;\leq_q}}
+\providecommand{\TCZCellUnknownPolyQuasiConditional}{\ensuremath{\leq_p^{?}\;\leq_q^{\ast}}}
 \providecommand{\TCZCellUnknownBoth}{\ensuremath{?}}
 \providecommand{\TCZCellNoQuasi}{\ensuremath{\not\leq_q}}
+\providecommand{\TCZCellNoQuasiConditional}{\ensuremath{\not\leq_q^{\ast}}}
 \providecommand{\TCZCellPolyCollapsed}{\ensuremath{\leq}}
 \providecommand{\TCZCellPolyCollapsedConditional}{\ensuremath{\leq^{\ast}}}
 \providecommand{\TCZCellNotPolyCollapsed}{\ensuremath{\not\leq}}
@@ -68,7 +72,11 @@
 \providecommand{\TCZOperationNoPolyConditional}{\ensuremath{\circ}}
 \providecommand{\TCZOperationUnknown}{\ensuremath{?}}
 \begin{center}
+\small
+\TCZOperationPoly{} A polynomial-time query algorithm exists. \TCZOperationNoPoly{} Polynomial time is ruled out. \TCZOperationPolyConditional{} and \TCZOperationNoPolyConditional{} mark conditional results. \TCZOperationUnknown{} marks an open result.
+\par\medskip
 \scriptsize
+\renewcommand{\arraystretch}{1.15}
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{lcccccccc}
  & \CO & \VA & \CE & \IM & \EQ & \SE & \CT & \ME \\ \hline

@@ -4,7 +4,7 @@
   import AssumptionPicker from './AssumptionPicker.svelte';
   import { onMount } from 'svelte';
   import type { SelectedEdge, GraphData, FilteredGraphData, KCReference, DirectedSuccinctnessRelation, ViewMode } from '$lib/types.js';
-  import { getComplexityFromCatalog } from '$lib/data/complexities.js';
+  import { conditionalSuccinctnessNotation, getComplexityFromCatalog, succinctnessAssumptionParts, succinctnessBoundAssumptions } from '$lib/data/complexities.js';
   import { extractCitationKeys, formatAssumptionForMathText } from '$lib/utils/math-text.js';
   import { getGlobalRefNumber } from '$lib/data/references.js';
   import { validSandboxEdgeStatuses } from '$lib/utils/sandbox-status-options.js';
@@ -246,23 +246,11 @@
     return getStatusComplexity(status).cssClass;
   }
 
-  function getStatusNotation(status: string): string {
-    return getStatusComplexity(status).notation;
-  }
-
-  /**
-   * Split a compound status label at the semicolon so the assumption can be
-   * inserted after the first part (the primary claim) rather than at the
-   * very end.  For simple statuses (no semicolon) prefix is the full label
-   * and suffix is empty.
-   */
-  function splitStatusLabel(status: string): { prefix: string; suffix: string } {
-    const label = getStatusLabel(status);
-    const idx = label.indexOf(';');
-    if (idx !== -1) {
-      return { prefix: label.slice(0, idx), suffix: label.slice(idx) };
-    }
-    return { prefix: label, suffix: '' };
+  function getStatusNotation(status: string, relation?: DirectedSuccinctnessRelation): string {
+    const notation = getStatusComplexity(status).notation;
+    if (!relation) return notation;
+    const [primary, quasi] = succinctnessBoundAssumptions(relation);
+    return conditionalSuccinctnessNotation(status, notation, Boolean(primary), Boolean(quasi));
   }
 
   function scrollToReferences(e: MouseEvent) {
@@ -282,15 +270,14 @@
       assumption: draftEdgeAssumption.trim(),
       description: draftEdgeDescription.trim(),
       noPolyDescription: draftNoPolyDescription.trim(),
-      quasiDescription: draftQuasiDescription.trim()
-      ,translatable: draftTranslatable
+      quasiDescription: draftQuasiDescription.trim(),
+      translatable: draftTranslatable
     });
   }
 
   function commitSelectedEdgeStatus(status: string | null) {
     const nextStatus = status === 'unknown-both' ? null : status;
     draftEdgeStatus = nextStatus ?? '';
-    if (nextStatus === 'poly') draftTranslatable = true;
     statusDropdownOpen = false;
     commitSelectedEdgeEdit();
   }
@@ -385,10 +372,9 @@
                     </div>
                   {/if}
                 </div>
-                {@const parts = splitStatusLabel(displayedDraftStatus(relation.status))}
                 <div class="status-detail">
                   <div class="status-detail-copy">
-                    {parts.prefix}{parts.suffix}
+                    {getStatusLabel(displayedDraftStatus(relation.status))}
                   </div>
                   <AssumptionPicker
                     value={draftEdgeAssumption}
@@ -404,15 +390,16 @@
                 <MathText text={toName} className="inline" />
                 <span class="order-statement">
                   (<MathText text={toName} className="inline" />
-                  <MathText text={getStatusNotation(relation.status)} className="inline succinctness-notation" />
+                  <MathText text={getStatusNotation(relation.status, relation)} className="inline succinctness-notation" />
                   <MathText text={fromName} className="inline" />)
                 </span>
               </div>
               {/if}
               {#if !(sandboxMode && editable)}
-                {@const parts = splitStatusLabel(relation.status)}
+                {@const [claim, rest] = succinctnessAssumptionParts(relation.status, getStatusLabel(relation.status))}
+                {@const [primaryAssumption, quasiAssumption] = succinctnessBoundAssumptions(relation)}
                 <h5 class="edge-status-heading">
-                  {parts.prefix}{#if relation.assumption}{' '}assuming <MathText text={formatAssumptionForMathText(relation.assumption)} className="inline" />{/if}{parts.suffix}{#if relation.refs.length}{' '}{#each relation.refs as refId}<button 
+                  {claim}{#if primaryAssumption}{' '}assuming <MathText text={formatAssumptionForMathText(primaryAssumption)} className="inline" />{/if}{#if quasiAssumption}{rest.replace(/\.$/, '')} assuming <MathText text={formatAssumptionForMathText(quasiAssumption)} className="inline" />.{:else}{rest}{/if}{#if relation.refs.length}{' '}{#each relation.refs as refId}<button
                       class="ref-badge"
                       onclick={scrollToReferences}
                       title={`View reference ${getGlobalRefNumber(refId) ?? '?'}`}
@@ -557,10 +544,9 @@
                 </div>
               {/if}
               {#if sandboxMode}
-                {@const parts = splitStatusLabel(displayedDraftStatus())}
                 <div class="status-detail">
                   <div class="status-detail-copy">
-                    {parts.prefix}{parts.suffix}
+                    {getStatusLabel(displayedDraftStatus())}
                   </div>
                   <AssumptionPicker
                     value={draftEdgeAssumption}

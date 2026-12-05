@@ -11,7 +11,8 @@
   import { measureCellSize } from '$lib/utils/matrix-cell-size.js';
   import { compareByCanonicalOrder } from '$lib/utils/canonical-order.js';
   import { getOperationTractabilityDisplay } from '$lib/utils/operation-tractability.js';
-  import { renderMathText } from '$lib/utils/math-text.js';
+  import { formatAssumptionForLabel, renderMathText } from '$lib/utils/math-text.js';
+  import { plainLanguageName } from '$lib/utils/language-id.js';
   import {
     validSandboxOperationOptions,
     type SandboxOperationOption
@@ -150,15 +151,10 @@
     if (!support) return null;
     
     return {
+      ...support,
       code: opDef.code,
       label: opDef.label,
-      complexity: support.complexity,
-      assumption: support.assumption,
-      refs: support.refs ?? [],
-      description: support.description,
-      derived: support.derived,
-      dimmed: support.dimmed,
-      explicit: support.explicit
+      refs: support.refs ?? []
     };
   }
 
@@ -203,9 +199,11 @@
     const key = operationCellId(language, opCode);
     const signature = [
       support ? 'support' : 'empty',
+      language.name,
       displayedSupport?.complexity ?? '',
       displayedSupport?.assumption ?? '',
       support?.origin ?? '',
+      support?.batchId ?? '',
       support?.derived ?? false,
       support?.dimmed ? 'dimmed' : '',
       support?.explicit ? 'explicit' : '',
@@ -230,7 +228,7 @@
       support,
       displayedSupport,
       display,
-      title: display ? getCellTitle(language, opCode, support) : `${language.name}: ${opCode} - no data`,
+      title: getCellTitle(language, opCode, support),
       buttonClass,
       editing
     };
@@ -384,14 +382,15 @@
 
   function getCellTitle(language: KCLanguage, opCode: string, support: KCOpEntry | null): string {
     const opDef = operations[opCode];
-    if (!support) return `${language.name} - ${opDef?.label ?? opCode}: Unknown`;
+    const subject = `${plainLanguageName(language.name)} - ${opDef?.label ?? opCode}`;
+    if (!support) return `${subject}: Unknown`;
     const display = getOperationTractabilityDisplay(
       support,
       operationType === 'queries' ? 'query' : 'transformation'
     );
-    const assumptionStr = support.assumption ? ` (assuming ${support.assumption})` : '';
+    const assumptionStr = support.assumption ? ` (assuming ${formatAssumptionForLabel(support.assumption)})` : '';
     const provenance = support.derived ? ' · Inferred by the propagator' : support.batchId ? ' · Recorded batch claim' : '';
-    return `${language.name} - ${opDef?.label ?? opCode}: ${display.label}${assumptionStr}${provenance}`;
+    return `${subject}: ${display.label}${assumptionStr}${provenance}`;
   }
 
   // Dynamic cell sizing
@@ -547,12 +546,12 @@
                     type="button"
                     class="remove-language-button"
                     onclick={(event) => handleRemoveSandboxLanguageClick(event, language.id)}
-                    title={`Remove draft language ${language.name}`}
-                    aria-label={`Remove draft language ${language.name}`}
+                    title={`Remove draft language ${plainLanguageName(language.name)}`}
+                    aria-label={`Remove draft language ${plainLanguageName(language.name)}`}
                   >x</button>
                 {/if}
-                <button class="language-select-button" type="button" onclick={() => handleLanguageClick(language)} title={`Select ${language.name}`}>
-                  <span class="math-text inline" aria-label={language.name}>{@html languageNameHtml.get(language.id) ?? language.name}</span>
+                <button class="language-select-button" type="button" onclick={() => handleLanguageClick(language)} title={`Select ${plainLanguageName(language.name)}`}>
+                  <span class="math-text inline" aria-label={plainLanguageName(language.name)}>{@html languageNameHtml.get(language.id) ?? language.name}</span>
                 </button>
               </div>
             </th>
@@ -564,7 +563,7 @@
                   type="button"
                   class={cell.buttonClass}
                   onclick={() => handleCellClick(language, opCode)}
-                  aria-label={sandboxMode ? `Edit ${language.name} ${opCode}` : cell.title}
+                  aria-label={sandboxMode ? `Edit ${plainLanguageName(language.name)} ${opCode}` : cell.title}
                   title={cell.title}
                 >
                   <span class="cell-symbol">{@html cell.display.symbolHtml}</span>
@@ -573,7 +572,7 @@
                   {@const baselineSupport = getOperationSupport(language, opCode, sandboxBaselineGraphData ?? graphData)}
                   {@const options = validSandboxOptions(baselineSupport, cell.support)}
                   {#if visibleSandboxOptionCount(options) > 1}
-                    <div class="sandbox-cell-popover" role="menu" aria-label={`Sandbox status for ${language.name} ${opCode}`}>
+                    <div class="sandbox-cell-popover" role="menu" aria-label={`Sandbox status for ${plainLanguageName(language.name)} ${opCode}`}>
                       {#each options as option}
                         {@const displayOption = optionDisplay(option)}
                         <button
@@ -597,14 +596,14 @@
                       type="button"
                       class={cell.buttonClass}
                       onclick={() => handleCellClick(language, opCode)}
-                      aria-label={`Edit ${language.name} ${opCode}`}
+                      aria-label={`Edit ${plainLanguageName(language.name)} ${opCode}`}
                       title={cell.title}
                     >&nbsp;</button>
                     {#if cell.editing}
                       {@const baselineSupport = getOperationSupport(language, opCode, sandboxBaselineGraphData ?? graphData)}
                       {@const options = validSandboxOptions(baselineSupport, cell.support)}
                       {#if visibleSandboxOptionCount(options) > 1}
-                        <div class="sandbox-cell-popover" role="menu" aria-label={`Sandbox status for ${language.name} ${opCode}`}>
+                        <div class="sandbox-cell-popover" role="menu" aria-label={`Sandbox status for ${plainLanguageName(language.name)} ${opCode}`}>
                           {#each options as option}
                             {@const displayOption = optionDisplay(option)}
                             <button
@@ -625,7 +624,7 @@
                   {:else}
                     <span
                       class={cell.buttonClass}
-                      title={`${language.name}: ${opCode} — no data`}
+                      title={`${plainLanguageName(language.name)}: ${opCode} — no data`}
                     >&nbsp;</span>
                   {/if}
                 {/if}

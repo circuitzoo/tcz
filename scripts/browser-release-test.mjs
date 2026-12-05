@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import { setTimeout } from 'node:timers/promises';
 import { chromium } from 'playwright';
+import { checkAllMatrixCells } from './browser-matrix-check.mjs';
 
 const port = 4271;
 const origin = process.env.TCZ_TEST_URL || 'http://127.0.0.1:' + port;
@@ -20,7 +21,11 @@ try {
 
   if (reportDir) await mkdir(reportDir, { recursive: true });
   browser = await chromium.launch({ executablePath: process.env.TCZ_CHROME_PATH });
-  for (const viewport of [{ width: 1440, height: 900 }, { width: 820, height: 1180 }, { width: 390, height: 844 }]) {
+  const viewports = [
+    { width: 1440, height: 900 }, { width: 820, height: 1180 },
+    { width: 390, height: 844 }, { width: 320, height: 720 }
+  ];
+  for (const viewport of viewports) {
     const context = await browser.newContext({ viewport, acceptDownloads: true });
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     const page = await context.newPage();
@@ -56,6 +61,14 @@ try {
       await cell.waitFor();
       await cell.focus();
       await cell.press('Enter');
+      if (view === 'Transforms') {
+        await page.locator('.legend-section .operation-symbol.operation-tractability-unknown').waitFor();
+      }
+      if (view === 'Queries') {
+        const proof = await page.locator('.operation-description-text').first().innerText();
+        assert.match(proof, /supported CO in polynomial time/);
+        assert.doesNotMatch(proof, /\\CO\b/);
+      }
       await screenshot(view.toLowerCase());
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), viewport.width);
       if (viewport.width === 1440) {
@@ -77,9 +90,35 @@ try {
     assert.equal(await filters.evaluate((element) => document.activeElement === element), true);
 
     if (viewport.width === 1440) {
+      await page.getByTitle(/^CNF - Forgetting:.*Recorded batch claim/).click();
+      await page.getByText('Instantiated from a recorded batch claim', { exact: true }).waitFor();
+
+      await page.getByRole('button', { name: 'Queries', exact: true }).click();
+      await page.evaluate(() => { location.hash = 'op/lang_89649e36/AND_C'; });
+      const operation = page.getByTitle('View operation details', { exact: true });
+      await operation.waitFor();
+      assert.equal(await operation.textContent(), '∧C');
+      await page.locator('.visual-panel .matrix-cell.is-selected').and(page.getByTitle(/^CNF - Conjunction:/)).waitFor();
+      await operation.click();
+      await page.getByTitle('View operation details', { exact: true }).waitFor({ state: 'detached' });
+
       await page.getByRole('button', { name: 'Succinctness', exact: true }).click();
+      await page.evaluate(() => { location.hash = 'edge/lang_4c204bf3/lang_6c130090'; });
+      await page.locator('.edge-status-heading').filter({
+        hasText: /Polynomial size ruled out assuming the polynomial hierarchy does not collapse\. Quasipolynomial size unknown\./
+      }).waitFor();
+      assert.match(await page.locator('.succinctness-notation annotation').first().textContent(), /\\nleq_p\^\\ast/);
+
       const sandbox = page.getByRole('button', { name: /^Sandbox/ });
       await sandbox.click();
+      await page.evaluate(() => { location.hash = 'edge/lang_9c84a267/lang_82fa749e'; });
+      const statusTrigger = page.locator('.status-trigger').first();
+      await statusTrigger.click();
+      await page.locator('.status-dropdown .complexity-poly').click();
+      const translator = page.getByLabel('Assert a polynomial-time translator');
+      await translator.waitFor();
+      assert.equal(await translator.isChecked(), false);
+      await page.locator('.edge-title-actions').getByRole('button', { name: 'Reset', exact: true }).click();
       await page.getByTitle('Add language', { exact: true }).click();
       const newLanguage = page.getByRole('dialog', { name: 'New Language' });
       const add = newLanguage.getByRole('button', { name: 'Add Language', exact: true });
@@ -151,6 +190,7 @@ try {
     await reference.getByRole('button', { name: '✓' }).waitFor();
     await screenshot('bibliography');
     assert.deepEqual(errors, [], 'Browser diagnostics at ' + viewport.width + 'px');
+    await checkAllMatrixCells(page, origin);
     await context.close();
     console.log('Browser release checks passed at ' + viewport.width + ' × ' + viewport.height);
   }

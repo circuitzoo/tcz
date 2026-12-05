@@ -15,6 +15,8 @@ const TEXTIT_PATTERN = /\\textit\{([^}]+)\}/g;
 const TEXTBF_PATTERN = /\\textbf\{([^}]+)\}/g;
 const TEXTTT_PATTERN = /\\texttt\{([^}]+)\}/g;
 const ENTITY_COMMAND_PATTERN = /\\langref\{(?:[^{}]|\{[^{}]*\})+\}(?:\{[^{}]*\})?|\\langfam\{(?:[^{}]|\{[^{}]*\})+\}\{(?:[^{}]|\{[^{}]*\})+\}(?:\{(?:[^{}]|\{[^{}]*\})*\})?|\\(?:compilespoly|compilesquasi|nocompilespoly|nocompilesquasi)\{(?:[^{}]|\{[^{}]*\})+\}\{(?:[^{}]|\{[^{}]*\})+\}|\\(?:supportspoly|supportsquasi|nosupportspoly|nosupportsquasi)\{(?:[^{}]|\{[^{}]*\})+\}\{\\[A-Za-z]+\}/g;
+const OPERATION_CODE_PATTERN = /\\(CO|VA|CE|IM|EQ|SE|CT|ME|CD|FO|SFO|NOTC|ANDC|ANDBC|ORC|ORBC)(?![A-Za-z])(?:\{\})?/g;
+const TRANSFORMATION_GLYPHS: Record<string, string> = { NOTC: '¬C', ANDC: '∧C', ANDBC: '∧BC', ORC: '∨C', ORBC: '∨BC' };
 
 export interface EntityRefResolver {
   edgeRefs?: (sourceId: string, targetId: string) => string[];
@@ -159,6 +161,10 @@ function normalizeBareInlineMathSegment(value: string): string {
   return value.replace(/\bP\s*(?:\\neq|\\ne|\u2260)\s*NP\b/g, '$P \\neq NP$');
 }
 
+function formatOperationCodes(value: string): string {
+  return value.replace(OPERATION_CODE_PATTERN, (_match, code: string) => TRANSFORMATION_GLYPHS[code] ?? code);
+}
+
 export function renderMathText(input?: string | null): MathRenderResult {
   const text = normalizeBareInlineMath(input ?? '');
   if (!text.trim()) {
@@ -185,20 +191,21 @@ export function renderMathText(input?: string | null): MathRenderResult {
 
   if (!containsLatex(text)) {
     // No LaTeX, but still convert newlines to <br> for proper display
-    const htmlWithBreaks = escapeHtml(decodeLatexLiteralEscapes(text)).replace(/\n/g, '<br>');
+    const htmlWithBreaks = escapeHtml(decodeLatexLiteralEscapes(formatOperationCodes(text))).replace(/\n/g, '<br>');
     return cacheAndReturn({ hasLatex: false, html: htmlWithBreaks, plainText: text, citationKeys });
   }
 
   LATEX_FRAGMENT.lastIndex = 0;
   const protectedText = protectEntityCommands(text);
+  const displayText = formatOperationCodes(protectedText.text);
   let match: RegExpExecArray | null;
   let cursor = 0;
   let html = '';
   let foundLatex = false;
 
-  while ((match = LATEX_FRAGMENT.exec(protectedText.text)) !== null) {
+  while ((match = LATEX_FRAGMENT.exec(displayText)) !== null) {
     foundLatex = true;
-    html += escapeHtml(decodeLatexLiteralEscapes(protectedText.text.slice(cursor, match.index))).replace(/\n/g, '<br>');
+    html += escapeHtml(decodeLatexLiteralEscapes(displayText.slice(cursor, match.index))).replace(/\n/g, '<br>');
     const fragment = match[0];
     const { content, displayMode } = stripDelimiters(fragment);
     html += renderFragment(content.trim(), displayMode);
@@ -207,12 +214,12 @@ export function renderMathText(input?: string | null): MathRenderResult {
 
   if (!foundLatex) {
     const htmlWithBreaks = protectedText.restore(
-      escapeHtml(decodeLatexLiteralEscapes(protectedText.text)).replace(/\n/g, '<br>')
+      escapeHtml(decodeLatexLiteralEscapes(displayText)).replace(/\n/g, '<br>')
     );
     return cacheAndReturn({ hasLatex: false, html: htmlWithBreaks, plainText: text, citationKeys });
   }
 
-  html += escapeHtml(decodeLatexLiteralEscapes(protectedText.text.slice(cursor))).replace(/\n/g, '<br>');
+  html += escapeHtml(decodeLatexLiteralEscapes(displayText.slice(cursor))).replace(/\n/g, '<br>');
   html = protectedText.restore(html);
   return cacheAndReturn({ hasLatex: true, html, plainText: text, citationKeys });
 }
@@ -228,6 +235,12 @@ export function formatAssumptionForMathText(input?: string | null): string {
   if (containsLatex(text)) return text;
   if (/\\[a-zA-Z]+/.test(text)) return `$${text}$`;
   return text;
+}
+
+export function formatAssumptionForLabel(assumption: string): string {
+  return assumption.replace(/\$/g, '')
+    .replace(/\\(?:neq|ne)\b/g, '≠')
+    .replace(/\\(?:mathrm|mathbf|text)\{([^{}]+)\}/g, '$1');
 }
 
 /**

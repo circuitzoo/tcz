@@ -34,6 +34,11 @@ function decodeMinimalEntities(value: string): string {
     .replace(/&amp;/gi, '&');
 }
 
+/** Display a language name in labels that cannot render TeX. */
+export function plainLanguageName(name: string): string {
+  return decodeMinimalEntities(name).replace(/\$_\{?([^{}$]+)\}?\$/g, '_$1');
+}
+
 function normalizeLanguageNameKey(value: string): string {
   let normalized = decodeMinimalEntities(value)
     .trim()

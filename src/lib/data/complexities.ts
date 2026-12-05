@@ -1,4 +1,4 @@
-import type { ArrowShape, Complexity, KCRelationType } from '../types.js';
+import type { ArrowShape, Complexity, DirectedSuccinctnessRelation, KCRelationType } from '../types.js';
 
 /**
  * Canonical complexity definitions for transformations and operations.
@@ -152,6 +152,42 @@ export function getComplexityFromCatalog(
 ): Complexity {
   const fallback = catalog['unknown-both'] ?? COMPLEXITIES['unknown-both'];
   return catalog[code] ?? fallback;
+}
+
+export function succinctnessBoundAssumptions(relation: DirectedSuccinctnessRelation): [string?, string?] {
+  if (relation.status !== 'no-poly-quasi') return [relation.assumption];
+  const inherited = relation.assumption;
+  const noPoly = relation.noPolyDescription?.assumption;
+  const quasi = relation.quasiDescription?.assumption;
+  return [noPoly === undefined ? inherited : noPoly ?? undefined, quasi === undefined ? inherited : quasi ?? undefined];
+}
+
+export function conditionalSuccinctnessNotation(status: string, notation: string, primary = true, quasi = false): string {
+  if (!primary && !quasi) return notation;
+  switch (status) {
+    case 'poly':
+      return notation === '$\\leq$' ? '$\\leq^\\ast$' : '$\\leq_p^\\ast$';
+    case 'no-poly-unknown-quasi':
+      return '$\\nleq_p^\\ast \\ \\leq_q^?$';
+    case 'no-poly-quasi':
+      return `$\\nleq_p${primary ? '^\\ast' : ''} \\ \\leq_q${quasi ? '^\\ast' : ''}$`;
+    case 'unknown-poly-quasi':
+      return '$\\leq_p^? \\ \\leq_q^\\ast$';
+    case 'no-quasi':
+      return '$\\nleq_q^\\ast$';
+    case 'not-poly':
+      return '$\\nleq^\\ast$';
+    default:
+      return notation;
+  }
+}
+
+/** Split the description after the bound qualified by the assumption. */
+export function succinctnessAssumptionParts(status: string, description: string): [string, string] {
+  const end = status === 'no-poly-unknown-quasi' || status === 'no-poly-quasi'
+    ? description.indexOf('.')
+    : -1;
+  return end < 0 ? [description, ''] : [description.slice(0, end), description.slice(end)];
 }
 
 /**

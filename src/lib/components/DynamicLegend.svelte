@@ -184,6 +184,17 @@
     filteredData.complexities.poly?.notation === '$\\leq$'
   );
 
+  const visibleOperationSupports = $derived.by(() => {
+    if (viewMode !== 'queries' && viewMode !== 'transforms') return [];
+    const isQueries = viewMode === 'queries';
+    const operationIds = isQueries ? filteredData.visibleQueryIds : filteredData.visibleTransformationIds;
+    const catalog = isQueries ? QUERIES : TRANSFORMATIONS;
+    return filteredData.languages.flatMap((language) => {
+      const support = isQueries ? language.properties.queries : language.properties.transformations;
+      return Array.from(operationIds, (id) => support?.[id] ?? support?.[catalog[id]?.code]);
+    });
+  });
+
   const hasVisibleDerivedCells = $derived.by(() => {
     if (viewMode === 'succinctness') {
       const { matrix, languageIds } = filteredData.adjacencyMatrix;
@@ -198,26 +209,7 @@
       return false;
     }
 
-    if (viewMode === 'queries' || viewMode === 'transforms') {
-      const isQueries = viewMode === 'queries';
-      const visibleOperationIds = isQueries
-        ? filteredData.visibleQueryIds
-        : filteredData.visibleTransformationIds;
-
-      for (const lang of filteredData.languages) {
-        const supportMap = isQueries
-          ? lang.properties.queries
-          : lang.properties.transformations;
-        if (!supportMap) continue;
-
-        for (const [opId, support] of Object.entries(supportMap)) {
-          if (!visibleOperationIds.has(opId)) continue;
-          if (support.derived || support.dimmed) return true;
-        }
-      }
-    }
-
-    return false;
+    return visibleOperationSupports.some((support) => support?.derived || support?.dimmed);
   });
 
   // Determine which operation tractability symbols are visible on graph nodes
@@ -226,35 +218,9 @@
     // In succinctness view, never show operation complexities on the legend
     if (viewMode === 'succinctness') return [];
     
-    // In queries/transforms view, show all tractability categories that appear in studied cells.
-    // Blank cells are intentionally excluded: they mean "not studied yet", not unknown.
     if (viewMode === 'queries' || viewMode === 'transforms') {
-      const idsInUse = new Set<OperationTractabilityId>();
-      const isQueries = viewMode === 'queries';
-      const visibleOperationIds = isQueries
-        ? filteredData.visibleQueryIds
-        : filteredData.visibleTransformationIds;
-      
-      for (const lang of filteredData.languages) {
-        const supportMap = isQueries 
-          ? lang.properties.queries 
-          : lang.properties.transformations;
-        if (!supportMap) continue;
-        
-        for (const [opId, support] of Object.entries(supportMap)) {
-          if (!visibleOperationIds.has(opId)) continue;
-          idsInUse.add(getOperationTractabilityDisplay(support, isQueries ? 'query' : 'transformation').id);
-        }
-      }
-      
-      return getOrderedOperationTractabilityDisplays(idsInUse).map((display) =>
-        display.id === 'intractable'
-          ? getOperationTractabilityDisplay(
-              { complexity: 'not-poly' },
-              isQueries ? 'query' : 'transformation'
-            )
-          : display
-      );
+      const idsInUse = new Set(visibleOperationSupports.map((support) => getOperationTractabilityDisplay(support).id));
+      return getOrderedOperationTractabilityDisplays(idsInUse);
     }
     
     // Graph view: only show when operation filters are active
@@ -343,16 +309,26 @@
               </span>
               <span class="matrix-description">B has equivalent representations in A of polynomial size.</span>
             </div>
+            <div class="legend-row matrix-row">
+              <span class="matrix-notation" style="color: {filteredData.complexities['not-poly']?.color ?? '#dc2626'}">
+                <MathText text={'$A \\nleq B$'} className="inline" />
+              </span>
+              <span class="matrix-description">Polynomial-size representations of B in A are ruled out.</span>
+            </div>
             {#if hasVisibleConditionalSuccinctness}
               <div class="legend-row matrix-row assumption-row">
                 <span class="matrix-notation assumption-marker">
                   <MathText text={'$\\leq^*$'} className="inline" />
                 </span>
                 <span class="matrix-description">
-                  Relation <MathText text={'$\\leq$'} className="inline" /> holds under complexity assumption.
+                  The marked bound depends on a complexity assumption.
                 </span>
               </div>
             {/if}
+            <div class="legend-row matrix-row">
+              <span class="matrix-notation">?</span>
+              <span class="matrix-description">The polynomial size bound is open.</span>
+            </div>
           {:else}
             <div class="legend-row matrix-row">
               <span class="matrix-notation" style="color: {filteredData.complexities.poly?.color ?? '#22c55e'}">
@@ -366,19 +342,25 @@
               </span>
               <span class="matrix-description">B has equivalent representations in A of quasipolynomial size.</span>
             </div>
+            <div class="legend-row matrix-row">
+              <span class="matrix-notation" style="color: {filteredData.complexities['no-quasi']?.color ?? '#dc2626'}">
+                <MathText text={'$\\nleq_p,\\ \\nleq_q$'} className="inline" />
+              </span>
+              <span class="matrix-description">A slash rules out the corresponding size bound.</span>
+            </div>
             <div class="legend-row matrix-row assumption-row">
               <span class="matrix-notation assumption-marker">
                 <MathText text={'$\\leq^*$'} className="inline" />
               </span>
               <span class="matrix-description">
-                Relation <MathText text={'$\\leq$'} className="inline" /> holds under complexity assumption.
+                The marked bound depends on a complexity assumption.
               </span>
             </div>
             <div class="legend-row matrix-row">
               <span class="matrix-notation">
                 <MathText text={'$\\leq^?$'} className="inline" />
               </span>
-              <span class="matrix-description">Unknown whether <MathText text={'$\\leq$'} className="inline" /> holds.</span>
+              <span class="matrix-description">The marked bound is open. A lone question mark means both bounds are open.</span>
             </div>
           {/if}
           {#if hasVisibleDerivedCells}
