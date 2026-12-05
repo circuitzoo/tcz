@@ -17,6 +17,12 @@ assert.equal(containsEntityLinks('See \\nocompilesquasi{\\langref{CNF}}{\\langre
 assert.equal(containsEntityLinks('See \\defref{representation-language}'), false);
 assert.equal(containsEntityLinks('Plain text only'), false);
 
+assert.equal(renderMathText('Use \\CO and \\ANDC{}.').html, 'Use CO and ∧C.');
+const operationInProof = renderMathText('Use \\CO. Then \\supportspoly{\\langref{NNF}}{\\CO}.').html ?? '';
+assert.match(operationInProof, /^Use CO\./);
+assert.match(operationInProof, /\\supportspoly\{\\langref\{NNF\}\}\{\\CO\}/);
+assert.match(renderMathText('Use $\\ANDC$ here.').html ?? '', /<mo>∧<\/mo>/);
+
 const suffixedLang = renderEntityLinks(
   '\\langref{CNF}{s} and \\langfam{OBDD}{<}{s}',
   (id) => (id === 'lang_cnf' ? 'CNF' : id === 'lang_obdd_lt' ? 'OBDD$_<$' : id),

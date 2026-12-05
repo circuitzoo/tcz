@@ -64,6 +64,11 @@ try {
       if (view === 'Transforms') {
         await page.locator('.legend-section .operation-symbol.operation-tractability-unknown').waitFor();
       }
+      if (view === 'Queries') {
+        const proof = await page.locator('.operation-description-text').first().innerText();
+        assert.match(proof, /supported CO in polynomial time/);
+        assert.doesNotMatch(proof, /\\CO\b/);
+      }
       await screenshot(view.toLowerCase());
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), viewport.width);
       if (viewport.width === 1440) {
