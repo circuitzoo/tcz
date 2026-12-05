@@ -25,13 +25,9 @@ export function propagateImplicitRelations(data: GraphData, options: Propagation
   );
   initNameMap(data.languages);
 
-  // Entity assertions inside authored descriptions are proof premises too.
-  // Hydrate their references before the fact context snapshots metadata so
-  // downstream derivations inherit the complete reference set immediately.
-  hydrateEntityReferenceRefs(data);
-
-  const context = buildFactContext(data, options.oldProofSource);
   stripGeneratedFacts(data);
+  hydrateEntityReferenceRefs(data);
+  const context = buildFactContext(data, options.oldProofSource);
 
   const initialConsistency = validateAdjacencyConsistency(data);
   if (!initialConsistency.ok) {

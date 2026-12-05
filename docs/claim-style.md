@@ -8,6 +8,6 @@ Keep claim descriptions concise. Justify the direct claim at hand; avoid extra c
 
 For statuses combining an upper and lower bound, describe only the non-propagated/direct part when the other side is already handled by propagation.
 
-Use `TCZ_Forthcoming` only for TCZ-specific internal lemmas or constructions that do not have an adequate public citation. Do not add it to generic reductions or claims already supported by a primary source.
+Use `kahdian2027tractable` only for TCZ-specific internal lemmas or constructions that do not have an adequate public citation. Do not add it to generic reductions or claims already supported by a primary source.
 
 Do not expose internal filenames such as `quasi-note.tex` or `transformation-notes.tex` in frontend-visible prose.

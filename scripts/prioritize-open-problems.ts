@@ -41,6 +41,7 @@ function buildGraphData(database: DatabaseSchema): GraphData {
     complexities: COMPLEXITIES,
     relationTypes: relationTypes,
     adjacencyMatrix: database.adjacencyMatrix,
+    translatabilityMatrix: database.translatabilityMatrix,
     metadata: database.metadata,
     batchClaims: database.batchClaims
   };

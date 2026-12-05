@@ -72,37 +72,42 @@ function isSandboxEdit(value: unknown): value is SandboxEdit {
 }
 
 export function loadSandboxState(): SandboxState | null {
-  const stored = getStoredValue(SANDBOX_EDITS_STORAGE_KEY);
-  if (!stored) return null;
   try {
+    const stored = getStoredValue(SANDBOX_EDITS_STORAGE_KEY);
+    if (!stored) return null;
     const parsed = JSON.parse(stored);
     const edits = Array.isArray(parsed?.edits) ? parsed.edits.filter(isSandboxEdit) : [];
-    if (edits.length === 0) return null;
+    if (edits.length === 0 && !parsed?.active) return null;
     return {
       edits,
+      active: parsed?.active !== false,
       updatedAt: typeof parsed?.updatedAt === 'string' ? parsed.updatedAt : new Date().toISOString()
     };
-  } catch (error) {
-    console.error('Failed to load sandbox edits:', error);
+  } catch {
     return null;
   }
 }
 
-export function saveSandboxState(edits: SandboxEdit[]): void {
-  if (edits.length === 0) {
+export function saveSandboxState(edits: SandboxEdit[], active: boolean): void {
+  if (edits.length === 0 && !active) {
     clearSandboxState();
     return;
   }
   try {
     setStoredValue(SANDBOX_EDITS_STORAGE_KEY, JSON.stringify({
       edits,
+      active,
       updatedAt: new Date().toISOString()
     }));
-  } catch (error) {
-    console.error('Failed to persist sandbox edits:', error);
+  } catch {
+    // Keep the current draft usable when browser storage is unavailable.
   }
 }
 
 export function clearSandboxState(): void {
-  removeStoredValue(SANDBOX_EDITS_STORAGE_KEY);
+  try {
+    removeStoredValue(SANDBOX_EDITS_STORAGE_KEY);
+  } catch {
+    // The draft is still reset in memory when storage is unavailable.
+  }
 }

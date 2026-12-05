@@ -7,6 +7,7 @@ import { applyFiltersWithParams, computeEffectiveFilterState } from '../src/lib/
 import {
   createLatexExport,
   renderQueriesTableLatex,
+  renderTranslatabilityTableLatex,
   renderSuccinctnessTableLatex
 } from '../src/lib/utils/latex-export.js';
 
@@ -47,13 +48,13 @@ assert.match(graphWithLivePositions.content, /closely stacked nodes are separate
 
 assert.equal(succinctness.filename, 'tcz-succinctness-table.tex');
 assert.match(succinctness.content, /Rows are targets and columns are sources/);
-const decSdnnf = succinctnessData.languages.find((language) => language.name === 'dec-SDNNF$_T$');
-const obdd = succinctnessData.languages.find((language) => language.name === 'OBDD$_<$');
-assert.ok(decSdnnf && obdd, 'Expected the dec-SDNNF and OBDD family members to be present in the succinctness view');
-const decSdnnfIndex = succinctnessData.adjacencyMatrix.indexByLanguage[decSdnnf.id];
-const obddIndex = succinctnessData.adjacencyMatrix.indexByLanguage[obdd.id];
+const structuredDeterministic = succinctnessData.languages.find((language) => language.name === 'd-SDNNF$_T$');
+const uobdd = succinctnessData.languages.find((language) => language.name === 'uOBDD$_<$');
+assert.ok(structuredDeterministic && uobdd, 'Expected the d-SDNNF and uOBDD family members to be present in the succinctness view');
+const structuredDeterministicIndex = succinctnessData.adjacencyMatrix.indexByLanguage[structuredDeterministic.id];
+const uobddIndex = succinctnessData.adjacencyMatrix.indexByLanguage[uobdd.id];
 assert.equal(
-  succinctnessData.adjacencyMatrix.matrix[decSdnnfIndex]?.[obddIndex]?.status,
+  succinctnessData.adjacencyMatrix.matrix[structuredDeterministicIndex]?.[uobddIndex]?.status,
   'no-poly-quasi',
   'the default frontend data must preserve mixed polynomial/quasipolynomial compilation statuses'
 );
@@ -68,13 +69,18 @@ const collapsedSuccinctness = applyFiltersWithParams(
   computeEffectiveFilterState(languageFilters, edgeFilters, 'succinctness', new Map([['poly-display', false]])),
   'succinctness'
 );
-const collapsedDecSdnnfIndex = collapsedSuccinctness.adjacencyMatrix.indexByLanguage[decSdnnf.id];
-const collapsedObddIndex = collapsedSuccinctness.adjacencyMatrix.indexByLanguage[obdd.id];
+const collapsedDecSdnnfIndex = collapsedSuccinctness.adjacencyMatrix.indexByLanguage[structuredDeterministic.id];
+const collapsedObddIndex = collapsedSuccinctness.adjacencyMatrix.indexByLanguage[uobdd.id];
 assert.equal(
   collapsedSuccinctness.adjacencyMatrix.matrix[collapsedDecSdnnfIndex]?.[collapsedObddIndex]?.status,
   'not-poly',
   'the display filter should still allow an explicit collapse to polynomial-only distinctions'
 );
+
+const translations = renderTranslatabilityTableLatex(succinctnessData);
+assert.match(translations, /Rows are targets and columns are sources/);
+assert.match(translations, /polynomial-time translation exists/);
+assert.match(translations, /TCZOperationPoly/);
 
 assert.equal(queries.filename, 'tcz-queries-table.tex');
 assert.match(queries.content, /\\CO & \\VA/);
@@ -113,6 +119,7 @@ try {
     '\\begin{document}',
     graph.content,
     succinctness.content,
+    translations,
     queries.content,
     transformations.content,
     '\\end{document}'
@@ -137,6 +144,7 @@ try {
     for (const filename of [
       'zoo-graph.tex',
       'zoo-succinctness-table.tex',
+      'zoo-translatability-table.tex',
       'zoo-queries-table.tex',
       'zoo-transformations-table.tex'
     ]) {

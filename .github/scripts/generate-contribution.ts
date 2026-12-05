@@ -20,6 +20,7 @@ type RawDatabase = {
   languages: unknown[];
   references?: RawReference[];
   relationTypes?: unknown[];
+  translatabilityMatrix?: GraphData['translatabilityMatrix'];
   adjacencyMatrix: { languageIds: string[]; matrix: unknown[][] };
   defaultNodePositionsByLanguageName?: GraphData['defaultNodePositionsByLanguageName'];
   metadata?: Record<string, unknown>;
@@ -145,6 +146,7 @@ function buildDatabasePayload(current: RawDatabase, dataset: GraphData): RawData
       matrix: dataset.adjacencyMatrix.matrix
     },
     defaultNodePositionsByLanguageName: dataset.defaultNodePositionsByLanguageName,
+    translatabilityMatrix: dataset.translatabilityMatrix,
     metadata: dataset.metadata ?? current.metadata
   };
 }

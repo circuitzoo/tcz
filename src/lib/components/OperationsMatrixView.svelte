@@ -205,6 +205,8 @@
       support ? 'support' : 'empty',
       displayedSupport?.complexity ?? '',
       displayedSupport?.assumption ?? '',
+      support?.origin ?? '',
+      support?.derived ?? false,
       support?.dimmed ? 'dimmed' : '',
       support?.explicit ? 'explicit' : '',
       selected ? 'selected' : '',
@@ -388,7 +390,8 @@
       operationType === 'queries' ? 'query' : 'transformation'
     );
     const assumptionStr = support.assumption ? ` (assuming ${support.assumption})` : '';
-    return `${language.name} - ${opDef?.label ?? opCode}: ${display.label}${assumptionStr}`;
+    const provenance = support.derived ? ' · Inferred by the propagator' : support.batchId ? ' · Recorded batch claim' : '';
+    return `${language.name} - ${opDef?.label ?? opCode}: ${display.label}${assumptionStr}${provenance}`;
   }
 
   // Dynamic cell sizing
@@ -561,6 +564,7 @@
                   type="button"
                   class={cell.buttonClass}
                   onclick={() => handleCellClick(language, opCode)}
+                  aria-label={sandboxMode ? `Edit ${language.name} ${opCode}` : cell.title}
                   title={cell.title}
                 >
                   <span class="cell-symbol">{@html cell.display.symbolHtml}</span>

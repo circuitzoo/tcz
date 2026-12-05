@@ -26,7 +26,6 @@
     isGraphPositionEdit,
     isSemanticSandboxEdit,
     type SandboxEdit,
-    type SandboxContributionSubmissionPayload,
     type SandboxEvaluationResult,
     type SandboxOperationType
   } from '$lib/data/sandbox-transforms.js';
@@ -34,28 +33,8 @@
   const languageFilters = getAllLanguageFilters();
   const edgeFilters = getAllEdgeFilters();
   const FILTER_STORAGE_KEY = 'kcm_filter_deltas_v2';
-  const CONTRIBUTION_REPOSITORY = 'circuitzoo/tcz';
-  const CONTRIBUTION_SUBMISSION_ENABLED = Boolean(import.meta.env.VITE_GITHUB_CONTRIBUTION_PAT);
-  type SandboxProofTarget =
-    | { kind: 'edge'; sourceId: string; targetId: string }
-    | { kind: 'operation'; operationType: SandboxOperationType; languageId: string; operationCode: string };
-  type SandboxWorkerResponse =
-    | { id: number; kind: 'hydrate-sandbox'; result: SandboxEvaluationResult }
-    | {
-        id: number;
-        kind: 'prove-target';
-        result:
-          | {
-              ok: true;
-              relation?: import('$lib/types.js').DirectedSuccinctnessRelation | null;
-              support?: import('$lib/types.js').KCOpSupport | null;
-            }
-          | { ok: false; error: string };
-      };
-
-  const createSubmissionId = (): string => {
-    return crypto.randomUUID();
-  };
+  const contributionIssueUrl = 'https://github.com/circuitzoo/tcz/issues/new?title=Zoo%20data%20contribution';
+  type SandboxWorkerResponse = { id: number; result: SandboxEvaluationResult };
 
   let selectedNode = $state<KCLanguage | null>(null);
   let selectedEdge = $state<SelectedEdge | null>(null);
@@ -79,26 +58,20 @@
   let filterStates = $state<FilterStateMap>(computeEffectiveFilterState(languageFilters, edgeFilters, 'graph', new Map()));
   let filterPersistenceReady = $state(false);
   let showSandboxSubmitModal = $state(false);
-  let submittingSandbox = $state(false);
-  let sandboxContributorName = $state('');
-  let sandboxContributorEmail = $state('');
-  let sandboxContributorGithub = $state('');
-  let sandboxContributorNote = $state('');
-  let sandboxSubmitError = $state<string | null>(null);
-  let sandboxSubmitSuccess = $state<string | null>(null);
-  let isSandboxMode = $state(false);
   let sandboxEdits = $state<SandboxEdit[]>([]);
+  const contributionBody = $derived(
+    'Please describe the result and cite its source above this block.\n\n'
+      + '```json\n' + JSON.stringify({ sandbox: { edits: sandboxEdits } }, null, 2) + '\n```'
+  );
+  let contributionCopied = $state(false);
+  let sandboxSubmitError = $state<string | null>(null);
+  let isSandboxMode = $state(false);
   let sandboxError = $state<string | null>(null);
   let hydratedSemanticSandboxKey = $state('');
   let hydratedSemanticSandboxEvaluation = $state<SandboxEvaluationResult | null>(null);
   let pendingHydrationKey = '';
   let sandboxHydrationWorker: Worker | null = null;
-  let sandboxTargetProofWorker: Worker | null = null;
   let sandboxWorkerRequestId = 0;
-  let pendingTargetProofKey = '';
-  const hydrationKeysByRequestId = new Map<number, string>();
-  const targetProofKeysByRequestId = new Map<number, string>();
-  const completedTargetProofKeys = new Set<string>();
   let sandboxPersistenceReady = $state(false);
   let showNewLanguageModal = $state(false);
   let newLanguageKind = $state<'language' | 'class'>('language');
@@ -124,38 +97,31 @@
     sandboxHydrationWorker = new Worker(new URL('$lib/workers/sandbox-hydration.worker.ts', import.meta.url), {
       type: 'module'
     });
-    sandboxTargetProofWorker = new Worker(new URL('$lib/workers/sandbox-hydration.worker.ts', import.meta.url), {
-      type: 'module'
-    });
     sandboxHydrationWorker.onmessage = (event: MessageEvent<SandboxWorkerResponse>) => {
-      const message = event.data;
-      if (message.kind !== 'hydrate-sandbox') return;
-      const key = hydrationKeysByRequestId.get(message.id) ?? '';
-      hydrationKeysByRequestId.delete(message.id);
-      if (key === pendingHydrationKey) pendingHydrationKey = '';
+      const { id, result } = event.data;
+      if (id !== sandboxWorkerRequestId) return;
+      const key = pendingHydrationKey;
+      pendingHydrationKey = '';
       if (key !== JSON.stringify(sandboxEdits.filter(isSemanticSandboxEdit))) return;
       hydratedSemanticSandboxKey = key;
-      hydratedSemanticSandboxEvaluation = message.result;
-      if (message.result.ok) refreshSelectedClaimFromGraph(message.result.graphData);
+      hydratedSemanticSandboxEvaluation = result;
+      if (!isSandboxMode) return;
+      if (result.ok) refreshSelectedClaimFromGraph(result.graphData);
+      else sandboxError = result.error;
     };
-    sandboxTargetProofWorker.onmessage = (event: MessageEvent<SandboxWorkerResponse>) => {
-      const message = event.data;
-      if (message.kind !== 'prove-target') return;
-      const key = targetProofKeysByRequestId.get(message.id) ?? '';
-      targetProofKeysByRequestId.delete(message.id);
-      if (key === pendingTargetProofKey) pendingTargetProofKey = '';
-      completedTargetProofKeys.add(key);
-      if (!message.result.ok) return;
-      applyTargetProofResult(key, message.result);
+    sandboxHydrationWorker.onerror = () => {
+      sandboxError = 'The sandbox could not finish recomputing. Toggle sandbox mode to retry.';
+      pendingHydrationKey = '';
     };
 
-    const storedViewMode = localStorage.getItem('kcm_view_mode');
+    let storedViewMode: string | null = null;
+    try { storedViewMode = localStorage.getItem('kcm_view_mode'); } catch { /* storage is optional */ }
     if (storedViewMode === 'graph' || storedViewMode === 'succinctness' || storedViewMode === 'queries' || storedViewMode === 'transforms') {
       viewMode = storedViewMode;
     }
     $effect(() => {
       if (browser) {
-        localStorage.setItem('kcm_view_mode', viewMode);
+        try { localStorage.setItem('kcm_view_mode', viewMode); } catch { /* storage is optional */ }
         if (viewMode === 'succinctness') succinctnessMounted = true;
       }
     });
@@ -178,7 +144,7 @@
       const evaluation = applySandboxEdits(initialGraphData, storedSandbox.edits);
       if (evaluation.ok) {
         sandboxEdits = storedSandbox.edits;
-        isSandboxMode = true;
+        isSandboxMode = storedSandbox.active;
       } else {
         sandboxError = `Stored sandbox edits could not be restored: ${evaluation.error}`;
         clearSandboxState();
@@ -227,215 +193,72 @@
     return () => {
       window.removeEventListener('hashchange', onHashChange);
       sandboxHydrationWorker?.terminate();
-      sandboxTargetProofWorker?.terminate();
     };
   });
 
-  function openSandboxSubmitModal() {
-    if (!isSandboxMode || sandboxEdits.length === 0) return;
-    const evaluation = applySandboxEdits(initialGraphData, sandboxEdits, { proofMode: 'eager' });
-    if (!evaluation.ok) {
-      sandboxError = evaluation.error;
-      return;
+  function manageModalFocus(panel: HTMLElement) {
+    const previous = document.activeElement;
+    const controls = () => [...panel.querySelectorAll<HTMLElement>(
+      'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea, a[href]'
+    )].filter((element) => element.getClientRects().length > 0);
+    controls()[0]?.focus();
+    function wrapFocus(event: KeyboardEvent) {
+      if (event.key !== 'Tab') return;
+      const focusable = controls();
+      const first = focusable[0];
+      const last = focusable.at(-1);
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
     }
+    panel.addEventListener('keydown', wrapFocus);
+    return {
+      destroy() {
+        panel.removeEventListener('keydown', wrapFocus);
+        if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
+      }
+    };
+  }
+
+  function openSandboxSubmitModal() {
+    if (!isSandboxMode || sandboxEdits.length === 0 || sandboxPending || !sandboxEvaluation?.ok) return;
     sandboxSubmitError = null;
-    sandboxSubmitSuccess = null;
+    contributionCopied = false;
     showSandboxSubmitModal = true;
   }
 
   function closeSandboxSubmitModal() {
-    if (submittingSandbox) return;
     showSandboxSubmitModal = false;
     sandboxSubmitError = null;
   }
 
-  async function handleSandboxSubmit() {
-    if (!browser || submittingSandbox) return;
-    if (!CONTRIBUTION_SUBMISSION_ENABLED) {
-      showSandboxSubmitModal = false;
-      sandboxSubmitError = null;
-      sandboxSubmitSuccess = 'Contribution submission is not configured.';
-      return;
-    }
-
-    const name = sandboxContributorName.trim();
-    const email = sandboxContributorEmail.trim();
-    const github = sandboxContributorGithub.trim().replace(/^@+/, '');
-    if (!name || !email) {
-      sandboxSubmitError = 'Name and email are required.';
-      return;
-    }
-
-    const evaluation = applySandboxEdits(initialGraphData, sandboxEdits, { proofMode: 'eager' });
-    if (!evaluation.ok) {
-      sandboxError = evaluation.error;
-      sandboxSubmitError = evaluation.error;
-      return;
-    }
-
-    submittingSandbox = true;
+  async function copyContribution() {
     try {
-      const submission: SandboxContributionSubmissionPayload = {
-        submissionId: createSubmissionId(),
-        contributor: {
-          name,
-          email,
-          ...(github ? { github } : {}),
-          ...(sandboxContributorNote.trim() ? { note: sandboxContributorNote.trim() } : {})
-        },
-        sandbox: {
-          edits: sandboxEdits
-        }
-      };
-
-      const token = import.meta.env.VITE_GITHUB_CONTRIBUTION_PAT;
-      if (!token) throw new Error('Contribution submission is not configured.');
-
-      const response = await fetch(`https://api.github.com/repos/${CONTRIBUTION_REPOSITORY}/dispatches`, {
-        method: 'POST',
-        headers: {
-          'Accept': 'application/vnd.github+json',
-          'Authorization': `Bearer ${token}`,
-          'X-GitHub-Api-Version': '2022-11-28',
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          event_type: 'data-contribution',
-          client_payload: submission
-        })
-      });
-
-      if (!response.ok) {
-        throw new Error(`Failed to submit contribution (GitHub returned ${response.status}).`);
-      }
-
-      sandboxContributorName = '';
-      sandboxContributorEmail = '';
-      sandboxContributorGithub = '';
-      sandboxContributorNote = '';
-      showSandboxSubmitModal = false;
+      await navigator.clipboard.writeText(contributionBody);
+      contributionCopied = true;
       sandboxSubmitError = null;
-      sandboxSubmitSuccess = 'Submission succeeded. Your local sandbox changes are still saved.';
-    } catch (error) {
-      sandboxSubmitError = error instanceof Error ? error.message : 'Failed to submit contribution.';
-    } finally {
-      submittingSandbox = false;
+    } catch {
+      sandboxSubmitError = 'Clipboard access is unavailable. Select and copy the contribution text below.';
     }
   }
 
   const allFilters = $derived([...languageFilters, ...edgeFilters]);
 
-  function evaluateSemanticSandboxEdits(edits: SandboxEdit[]): SandboxEvaluationResult | null {
-    if (edits.length === 0) return null;
-
-    const key = JSON.stringify(edits);
-    if (key === hydratedSemanticSandboxKey && hydratedSemanticSandboxEvaluation) {
-      return hydratedSemanticSandboxEvaluation;
-    }
-
-    return applySandboxEdits(initialGraphData, edits, {
-      oldProofSource: currentSandboxProofPreload(key)
-    });
-  }
-
-  function currentSandboxProofPreload(nextKey?: string): GraphData | undefined {
-    if (
-      hydratedSemanticSandboxEvaluation?.ok &&
-      (!nextKey || hydratedSemanticSandboxKey !== nextKey)
-    ) {
-      return hydratedSemanticSandboxEvaluation.graphData;
-    }
-    return undefined;
-  }
-
   function requestSandboxHydration(edits: SandboxEdit[]): void {
-    if (!browser || !sandboxHydrationWorker || edits.length === 0) return;
+    if (!sandboxHydrationWorker || edits.length === 0) return;
     const key = JSON.stringify(edits);
-    if (
-      key === pendingHydrationKey ||
-      (key === hydratedSemanticSandboxKey && hydratedSemanticSandboxEvaluation)
-    ) return;
+    if (key === pendingHydrationKey || key === hydratedSemanticSandboxKey) return;
     const id = ++sandboxWorkerRequestId;
     pendingHydrationKey = key;
-    hydrationKeysByRequestId.set(id, key);
-    sandboxHydrationWorker.postMessage({
-      id,
-      kind: 'hydrate-sandbox',
-      base: cloneForWorker(initialGraphData),
-      edits: cloneForWorker(edits)
-    });
-  }
-
-  function targetProofKey(target: SandboxProofTarget, semanticKey: string): string {
-    return `${semanticKey}:${JSON.stringify(target)}`;
-  }
-
-  function requestTargetProof(target: SandboxProofTarget, edits: SandboxEdit[]): void {
-    if (!browser || !sandboxTargetProofWorker || edits.length === 0) return;
-    const semanticKey = JSON.stringify(edits);
-    const key = targetProofKey(target, semanticKey);
-    if (key === pendingTargetProofKey) return;
-    const id = ++sandboxWorkerRequestId;
-    pendingTargetProofKey = key;
-    targetProofKeysByRequestId.set(id, key);
-    sandboxTargetProofWorker.postMessage({
-      id,
-      kind: 'prove-target',
-      base: cloneForWorker(initialGraphData),
-      edits: cloneForWorker(edits),
-      target: cloneForWorker(target)
-    });
+    sandboxHydrationWorker.postMessage({ id, base: cloneForWorker(initialGraphData), edits: cloneForWorker(edits) });
   }
 
   function cloneForWorker<T>(value: T): T {
     return JSON.parse(JSON.stringify(value)) as T;
-  }
-
-  function applyTargetProofResult(
-    proofKey: string,
-    result: Extract<SandboxWorkerResponse, { kind: 'prove-target' }>['result']
-  ): void {
-    if (!result.ok) return;
-    const semanticEdits = sandboxEdits.filter(isSemanticSandboxEdit);
-    const semanticKey = JSON.stringify(semanticEdits);
-    if (!proofKey.startsWith(`${semanticKey}:`)) return;
-
-    if (result.relation && selectedEdge) {
-      const target = JSON.parse(proofKey.slice(semanticKey.length + 1)) as SandboxProofTarget;
-      if (target.kind !== 'edge') return;
-      const isForward = selectedEdge.source === target.sourceId && selectedEdge.target === target.targetId;
-      const isBackward = selectedEdge.source === target.targetId && selectedEdge.target === target.sourceId;
-      if (!isForward && !isBackward) return;
-      selectedEdge = {
-        ...selectedEdge,
-        forward: isForward ? result.relation : selectedEdge.forward,
-        backward: isBackward ? result.relation : selectedEdge.backward,
-        refs: [
-          ...((isForward ? result.relation : selectedEdge.forward)?.refs ?? []),
-          ...((isBackward ? result.relation : selectedEdge.backward)?.refs ?? [])
-        ]
-      };
-      return;
-    }
-
-    if (result.support && selectedOperationCell) {
-      const target = JSON.parse(proofKey.slice(semanticKey.length + 1)) as SandboxProofTarget;
-      if (
-        target.kind !== 'operation' ||
-        selectedOperationCell.operationType !== target.operationType ||
-        selectedOperationCell.language.id !== target.languageId ||
-        selectedOperationCell.operationCode !== target.operationCode
-      ) return;
-      selectedOperationCell = {
-        ...selectedOperationCell,
-        support: {
-          ...selectedOperationCell.support,
-          ...result.support,
-          code: selectedOperationCell.support.code,
-          label: selectedOperationCell.support.label
-        }
-      };
-    }
   }
 
   function evaluateSandboxEditsForDisplay(edits: SandboxEdit[]): SandboxEvaluationResult | null {
@@ -443,7 +266,10 @@
 
     const semanticEdits = edits.filter(isSemanticSandboxEdit);
     const positionEdits = edits.filter(isGraphPositionEdit);
-    const semanticEvaluation = evaluateSemanticSandboxEdits(semanticEdits);
+    const semanticEvaluation = JSON.stringify(semanticEdits) === hydratedSemanticSandboxKey
+      ? hydratedSemanticSandboxEvaluation
+      : null;
+    if (semanticEdits.length > 0 && !semanticEvaluation) return null;
     const directEdgeIds = getDirectSandboxEdgeIds(edits);
     const directOperationCellIds = getDirectSandboxOperationCellIds(edits);
 
@@ -539,10 +365,9 @@
     hydratedSemanticSandboxKey === currentSemanticSandboxKey
     && hydratedSemanticSandboxEvaluation?.ok === true
   );
-  // The synchronous path deliberately uses lazy propagation for immediate
-  // editing feedback. Its broad candidate closure is replaced shortly after
-  // by the worker's eager, proof-certified result, so do not briefly render
-  // those candidates as inferred changes.
+  const sandboxPending = $derived(
+    isSandboxMode && currentSemanticSandboxKey !== '[]' && hydratedSemanticSandboxKey !== currentSemanticSandboxKey
+  );
   const sandboxChangedSuccinctnessCellIds = $derived(
     isSandboxMode && currentSandboxIsHydrated && sandboxEvaluation?.ok
       ? sandboxEvaluation.changedEdgeIds
@@ -571,18 +396,6 @@
     requestSandboxHydration(semanticEdits);
   });
 
-  $effect(() => {
-    if (!isSandboxMode) return;
-    const semanticEdits = sandboxEdits.filter(isSemanticSandboxEdit);
-    if (semanticEdits.length === 0) return;
-    const semanticKey = JSON.stringify(semanticEdits);
-    const target = selectedClaimTargetNeedingProof();
-    if (!target) return;
-    const key = targetProofKey(target, semanticKey);
-    if (completedTargetProofKeys.has(key)) return;
-    requestTargetProof(target, semanticEdits);
-  });
-
   function clearSelectedCells() {
     selectedEdge = null;
     selectedOperation = null;
@@ -592,6 +405,9 @@
   function handleSetSandboxMode(enabled: boolean) {
     if (isSandboxMode === enabled) return;
     isSandboxMode = enabled;
+    selectedNode = null;
+    clearSelectedCells();
+    closeSandboxSubmitModal();
     sandboxSelection = null;
     sandboxError = null;
   }
@@ -600,7 +416,6 @@
     sandboxEdits = [];
     sandboxSelection = null;
     sandboxError = null;
-    sandboxSubmitSuccess = null;
     clearSandboxState();
     clearSelectedCells();
   }
@@ -614,6 +429,7 @@
       showSandboxSubmitModal = false;
     }
     sandboxSubmitError = null;
+    contributionCopied = false;
     clearSelectedCells();
   }
 
@@ -758,6 +574,7 @@
   }
 
   function refreshSelectedClaimFromGraph(graphData: GraphData): void {
+    if (selectedNode) selectedNode = graphData.languages.find((language) => language.id === selectedNode?.id) ?? null;
     if (selectedEdge) {
       refreshSelectedEdge(graphData, selectedEdge.source, selectedEdge.target);
     }
@@ -769,42 +586,6 @@
         selectedOperationCell.operationCode
       );
     }
-  }
-
-  function relationNeedsProofHydration(relation: import('$lib/types.js').DirectedSuccinctnessRelation | null | undefined): boolean {
-    if (!relation) return false;
-    const generated = relation.derived || relation.origin === 'derived' || relation.origin === 'batch';
-    if (!generated) return false;
-    if (relation.status === 'no-poly-quasi') {
-      return !relation.noPolyDescription?.description || !relation.quasiDescription?.description;
-    }
-    return !relation.description || !relation.proof;
-  }
-
-  function operationNeedsProofHydration(support: import('$lib/types.js').KCOpSupport | null | undefined): boolean {
-    if (!support) return false;
-    const generated = support.derived || support.origin === 'derived' || support.origin === 'batch' || Boolean(support.batchId);
-    return generated && (!support.description || !support.proof);
-  }
-
-  function selectedClaimTargetNeedingProof(): SandboxProofTarget | null {
-    if (selectedEdge) {
-      if (relationNeedsProofHydration(selectedEdge.forward)) {
-        return { kind: 'edge', sourceId: selectedEdge.source, targetId: selectedEdge.target };
-      }
-      if (relationNeedsProofHydration(selectedEdge.backward)) {
-        return { kind: 'edge', sourceId: selectedEdge.target, targetId: selectedEdge.source };
-      }
-    }
-    if (selectedOperationCell && operationNeedsProofHydration(selectedOperationCell.support)) {
-      return {
-        kind: 'operation',
-        operationType: selectedOperationCell.operationType,
-        languageId: selectedOperationCell.language.id,
-        operationCode: selectedOperationCell.operationCode
-      };
-    }
-    return null;
   }
 
   function summarizeSandboxEdit(edit: SandboxEdit): string {
@@ -930,9 +711,7 @@
       return true;
     }
 
-    const evaluation = applySandboxEdits(initialGraphData, nextEdits, {
-      oldProofSource: currentSandboxProofPreload(JSON.stringify(nextEdits.filter(isSemanticSandboxEdit)))
-    });
+    const evaluation = applySandboxEdits(initialGraphData, nextEdits);
     if (!evaluation.ok) {
       sandboxError = evaluation.error;
       return false;
@@ -1031,6 +810,11 @@
       (edit): edit is Extract<SandboxEdit, { kind: 'edge' }> =>
         edit.kind === 'edge' && edit.sourceId === sourceId && edit.targetId === targetId
     );
+    const translations = initialGraphData.translatabilityMatrix;
+    const sourceIndex = translations?.indexByLanguage[sourceId];
+    const targetIndex = translations?.indexByLanguage[targetId];
+    const baselineTranslator = sourceIndex !== undefined && targetIndex !== undefined
+      && translations?.matrix[sourceIndex]?.[targetIndex]?.status === 'poly';
     const edit: Extract<SandboxEdit, { kind: 'edge' }> = {
       kind: 'edge',
       sourceId,
@@ -1041,26 +825,13 @@
       ...(existing?.noPolyDescription !== undefined ? { noPolyDescription: existing.noPolyDescription } : {}),
       ...(existing?.quasiDescription !== undefined ? { quasiDescription: existing.quasiDescription } : {}),
       ...(status === 'poly'
-        ? { translatable: existing?.translatable ?? true }
+        ? { translatable: existing?.translatable ?? baselineTranslator }
         : existing?.translatable !== undefined ? { translatable: existing.translatable } : {}),
       ...(existing?.refs !== undefined ? { refs: existing.refs } : {})
     };
-    let nextEdits = nextSandboxEditsFor(edit);
-    let applied = commitSandboxEdits(nextEdits);
-    // A polynomial-size upper bound need not include a compiler. Try the
-    // contributor-friendly default first, then retain the size claim alone
-    // when a compiler is ruled out by the current sandbox facts.
-    if (!applied && status === 'poly' && edit.translatable === true) {
-      nextEdits = nextSandboxEditsFor({ ...edit, translatable: false });
-      applied = commitSandboxEdits(nextEdits);
-    }
+    const applied = commitSandboxEdits(nextSandboxEditsFor(edit));
     if (applied) {
-      const evaluation = nextEdits.length > 0
-        ? applySandboxEdits(initialGraphData, nextEdits, {
-            oldProofSource: currentSandboxProofPreload(JSON.stringify(nextEdits.filter(isSemanticSandboxEdit)))
-          })
-        : null;
-      refreshSelectedEdge(evaluation?.ok ? evaluation.graphData : initialGraphData, sourceId, targetId);
+      refreshSelectedEdge(initialGraphData, sourceId, targetId);
       sandboxSelection = null;
     }
     return applied;
@@ -1131,14 +902,7 @@
     };
     const nextEdits = nextSandboxEditsFor(edit);
     const applied = commitSandboxEdits(nextEdits);
-    if (applied) {
-      const evaluation = applySandboxEdits(initialGraphData, nextEdits, {
-        oldProofSource: currentSandboxProofPreload(JSON.stringify(nextEdits.filter(isSemanticSandboxEdit)))
-      });
-      if (evaluation.ok) {
-        refreshSelectedOperationCell(evaluation.graphData, operationType, languageId, operationCode);
-      }
-    }
+    if (applied) refreshSelectedOperationCell(initialGraphData, operationType, languageId, operationCode);
     if (applied) sandboxSelection = null;
     return applied;
   }
@@ -1501,7 +1265,7 @@
 
   $effect(() => {
     if (sandboxPersistenceReady && browser) {
-      saveSandboxState(sandboxEdits);
+      saveSandboxState(sandboxEdits, isSandboxMode);
     }
   });
   
@@ -1533,7 +1297,7 @@
   <meta name="description" content="Interactive visualization of tractable circuit and knowledge compilation languages and their relationships" />
 </svelte:head>
 
-<div class="app-shell" class:has-submit-success={Boolean(sandboxSubmitSuccess)}>
+<div class="app-shell">
   <!-- Header -->
   <header class="app-header" class:sandbox-mode={isSandboxMode}>
     <div class="header-content">
@@ -1542,7 +1306,7 @@
       </div>
       <div class="header-controls">
         <a href="/about" class="about-link">
-          About
+          About &amp; citation
         </a>
         {#if isSandboxMode}
           <button type="button" class="sandbox-reset" disabled={sandboxEdits.length === 0} onclick={handleResetSandbox}>
@@ -1551,7 +1315,7 @@
           <button
             type="button"
             class="sandbox-submit"
-            disabled={sandboxEdits.length === 0 || Boolean(sandboxEvaluation && !sandboxEvaluation.ok)}
+            disabled={sandboxEdits.length === 0 || sandboxPending || !sandboxEvaluation?.ok}
             onclick={openSandboxSubmitModal}
           >
             Review
@@ -1594,16 +1358,6 @@
     </div>
   </header>
 
-  {#if sandboxSubmitSuccess}
-    <div class="sandbox-submit-success" role="status">
-      <span>{sandboxSubmitSuccess}</span>
-      <button type="button" onclick={() => sandboxSubmitSuccess = null} aria-label="Dismiss submission message">
-        Dismiss
-      </button>
-    </div>
-  {/if}
-
-  <!-- Main Content -->
   <main class="app-main">
     <section class="visual-panel" data-view={viewMode}>
       {#if viewMode === 'graph'}
@@ -1674,7 +1428,10 @@
     </section>
 
     <aside class="side-panel">
-      {#if isSandboxMode && sandboxError}
+      {#if sandboxPending && !sandboxError}
+        <p class="sandbox-update" role="status">Recomputing sandbox results…</p>
+      {/if}
+      {#if sandboxError}
         <div class="sandbox-error" role="alert">
           <strong>Sandbox error</strong>
           <div class="sandbox-error-message">
@@ -1682,7 +1439,9 @@
           </div>
         </div>
       {/if}
-      {#if viewMode === 'queries' || viewMode === 'transforms'}
+      {#if sandboxPending}
+        <!-- Details appear with the certified preview. -->
+      {:else if viewMode === 'queries' || viewMode === 'transforms'}
         <!-- Operations matrix sidebar -->
         {#if selectedOperationCell}
           <OperationInfo 
@@ -1818,6 +1577,7 @@
   <div class="modal-backdrop" role="presentation" onclick={closeNewLanguageModal}>
     <div
       class="new-language-modal"
+      use:manageModalFocus
       role="dialog"
       aria-modal="true"
       aria-labelledby="new-language-title"
@@ -1903,6 +1663,7 @@
   <div class="modal-backdrop" role="presentation" onclick={cancelRemoveSandboxLanguage}>
     <div
       class="new-language-modal"
+      use:manageModalFocus
       role="dialog"
       aria-modal="true"
       aria-labelledby="remove-language-title"
@@ -1934,6 +1695,7 @@
   <div class="modal-backdrop" role="presentation" onclick={closeSandboxSubmitModal}>
     <div
       class="new-language-modal"
+      use:manageModalFocus
       role="dialog"
       aria-modal="true"
       aria-labelledby="sandbox-submit-title"
@@ -1962,7 +1724,6 @@
                   type="button"
                   class="draft-change-remove"
                   onclick={() => handleRemoveSandboxEdit(item.index)}
-                  disabled={submittingSandbox}
                   aria-label={`Remove draft change: ${item.summary}`}
                   title="Remove this draft change"
                 >
@@ -1973,48 +1734,17 @@
           </ul>
         </details>
 
-        <label class="field-label" for="sandbox-contributor-name">Name <span class="required-marker">*</span></label>
-        <input
-          id="sandbox-contributor-name"
-          class="field-control"
-          bind:value={sandboxContributorName}
-          required
-        />
-
-        <label class="field-label" for="sandbox-contributor-email">Email <span class="required-marker">*</span></label>
-        <input
-          id="sandbox-contributor-email"
-          class="field-control"
-          type="email"
-          bind:value={sandboxContributorEmail}
-          required
-        />
-
-        <label class="field-label" for="sandbox-contributor-github">GitHub Handle</label>
-        <input
-          id="sandbox-contributor-github"
-          class="field-control"
-          bind:value={sandboxContributorGithub}
-          placeholder="@example"
-        />
-
-        <label class="field-label" for="sandbox-contributor-note">Pull Request Message</label>
-        <textarea
-          id="sandbox-contributor-note"
-          class="field-control textarea-control"
-          bind:value={sandboxContributorNote}
-          rows="4"
-          placeholder="Optional message for the generated pull request"
-        ></textarea>
+        <p>Copy the contribution text and paste it into a new GitHub issue. The issue is public. Include sources and a short explanation for maintainers, who review the mathematics alongside the Zoo’s consistency checks.</p>
+        <label class="field-label" for="sandbox-contribution-body">Contribution text</label>
+        <textarea id="sandbox-contribution-body" class="field-control textarea-control" rows="6" readonly value={contributionBody}></textarea>
       </div>
 
       <footer class="modal-actions">
-        <button type="button" class="modal-button secondary" onclick={closeSandboxSubmitModal} disabled={submittingSandbox}>
-          Cancel
+        <button type="button" class="modal-button secondary" onclick={closeSandboxSubmitModal}>Close</button>
+        <button type="button" class="modal-button secondary" onclick={copyContribution} disabled={sandboxPending}>
+          {contributionCopied ? 'Copied' : 'Copy contribution'}
         </button>
-        <button type="button" class="modal-button primary" onclick={handleSandboxSubmit} disabled={submittingSandbox}>
-          {submittingSandbox ? 'Submitting...' : 'Contribute'}
-        </button>
+        <a class="modal-button primary" href={contributionIssueUrl} target="_blank" rel="noopener noreferrer">Open GitHub issue</a>
       </footer>
     </div>
   </div>
@@ -2030,9 +1760,6 @@
     background: #f9fafb;
   }
 
-  .app-shell.has-submit-success {
-    grid-template-rows: auto auto minmax(0, 1fr);
-  }
 
   .app-header {
     background: #ffffff;
@@ -2044,36 +1771,11 @@
     background: linear-gradient(135deg, #ecfeff 0%, #e0f2fe 100%);
   }
 
-  .sandbox-submit-success {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.8rem;
-    min-height: 2.1rem;
-    padding: 0.3rem 1rem;
-    border-bottom: 1px solid #bbf7d0;
-    background: #f0fdf4;
-    color: #166534;
-    font-size: 0.86rem;
-    font-weight: 700;
+  .sandbox-update {
+    padding: 0.5rem;
+    color: #475569;
   }
 
-  .sandbox-submit-success button {
-    border: 1px solid #86efac;
-    border-radius: 0.35rem;
-    background: #ffffff;
-    color: #166534;
-    padding: 0.25rem 0.5rem;
-    font-size: 0.75rem;
-    font-weight: 750;
-    cursor: pointer;
-  }
-
-  .sandbox-submit-success button:hover,
-  .sandbox-submit-success button:focus-visible {
-    border-color: #22c55e;
-    outline: 2px solid rgba(34, 197, 94, 0.2);
-  }
 
   .header-content {
     display: flex;
@@ -2261,7 +1963,7 @@
 
   .app-main {
     display: grid;
-    grid-template-columns: 2fr 1fr;
+    grid-template-columns: minmax(0, 2fr) minmax(19rem, 1fr);
     gap: 0.75rem;
     padding: 0.75rem;
     box-sizing: border-box;
@@ -2320,6 +2022,47 @@
   
   .side-panel > :global(.fixed-legend) {
     flex-shrink: 0;
+  }
+
+  @media (max-width: 760px) {
+    .app-shell {
+      position: static;
+      min-height: 100dvh;
+      overflow: visible;
+    }
+
+    .app-header {
+      padding: 0.625rem;
+    }
+
+    .header-content {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.5rem;
+    }
+
+    .header-controls {
+      justify-content: flex-start;
+      gap: 0.5rem;
+    }
+
+    .view-toggle {
+      order: 1;
+      flex: 1 0 100%;
+      justify-content: space-around;
+    }
+
+    .toggle-btn {
+      padding-inline: 0.4rem;
+      min-height: 2.5rem;
+    }
+
+    .app-main {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: clamp(18rem, 52dvh, 32rem) auto;
+      padding: 0.5rem;
+      overflow: visible;
+    }
   }
 
   .sandbox-error {
@@ -2403,9 +2146,7 @@
     font-weight: 750;
   }
 
-  .required-marker {
-    color: #dc2626;
-  }
+
 
   .field-control {
     width: 100%;

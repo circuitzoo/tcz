@@ -1,3 +1,4 @@
+import { writeFileSync } from 'node:fs';
 /// <reference types="node" />
 
 /**
@@ -94,6 +95,7 @@ function parseArgs(): Args {
 
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i];
+    if (arg === '--write-publication') continue;
     if (arg === '--influence') parsed.influence = true;
     else if (arg === '--json') parsed.json = true;
     else if (arg === '--influence-limit') {
@@ -150,6 +152,7 @@ function buildGraphData(database: DatabaseSchema): GraphData {
     complexities: COMPLEXITIES,
     relationTypes,
     adjacencyMatrix: database.adjacencyMatrix,
+    translatabilityMatrix: database.translatabilityMatrix,
     metadata: database.metadata,
     batchClaims: database.batchClaims
   };
@@ -184,10 +187,10 @@ function componentDerived(component: DescriptionComponent | undefined, fallback:
 }
 
 function componentAssumption(
-  component: (DescriptionComponent & { assumption?: string }) | undefined,
+  component: DescriptionComponent | undefined,
   fallback?: string
 ): string | undefined {
-  return component?.assumption ?? fallback;
+  return component?.assumption === undefined ? fallback : component.assumption ?? undefined;
 }
 
 function componentRefs(component: DescriptionComponent | undefined, fallback: string[]): string[] {
@@ -226,7 +229,7 @@ function edgeClaimUnits(
           category: 'edges',
           state: 'closed',
           derived: componentDerived(relation.noPolyDescription, fallbackDerived),
-          assumption: componentAssumption(relation.noPolyDescription as DescriptionComponent & { assumption?: string } | undefined, relation.assumption),
+          assumption: componentAssumption(relation.noPolyDescription, relation.assumption),
           refs: componentRefs(relation.noPolyDescription, fallbackRefs),
           key: `${baseKey}:no-poly`,
           label: `${baseLabel} no polynomial`
@@ -235,7 +238,7 @@ function edgeClaimUnits(
           category: 'edges',
           state: 'closed',
           derived: componentDerived(relation.quasiDescription, fallbackDerived),
-          assumption: componentAssumption(relation.quasiDescription as DescriptionComponent & { assumption?: string } | undefined, relation.assumption),
+          assumption: componentAssumption(relation.quasiDescription, relation.assumption),
           refs: componentRefs(relation.quasiDescription, fallbackRefs),
           key: `${baseKey}:quasi`,
           label: `${baseLabel} quasipolynomial`
@@ -253,7 +256,7 @@ function edgeClaimUnits(
           category: 'edges',
           state: 'closed',
           derived: componentDerived(relation.quasiDescription, fallbackDerived),
-          assumption: componentAssumption(relation.quasiDescription as DescriptionComponent & { assumption?: string } | undefined, relation.assumption),
+          assumption: componentAssumption(relation.quasiDescription, relation.assumption),
           refs: componentRefs(relation.quasiDescription, fallbackRefs),
           key: `${baseKey}:quasi`,
           label: `${baseLabel} quasipolynomial`
@@ -265,7 +268,7 @@ function edgeClaimUnits(
           category: 'edges',
           state: 'closed',
           derived: componentDerived(relation.noPolyDescription, fallbackDerived),
-          assumption: componentAssumption(relation.noPolyDescription as DescriptionComponent & { assumption?: string } | undefined, relation.assumption),
+          assumption: componentAssumption(relation.noPolyDescription, relation.assumption),
           refs: componentRefs(relation.noPolyDescription, fallbackRefs),
           key: `${baseKey}:no-poly`,
           label: `${baseLabel} no polynomial`
@@ -485,6 +488,7 @@ function propagateStrippedDatabase(database: DatabaseSchema): DatabaseSchema {
     const result = deepClone(database);
     result.languages = propagated.languages;
     result.adjacencyMatrix = propagated.adjacencyMatrix;
+    result.translatabilityMatrix = propagated.translatabilityMatrix;
     return result;
   } finally {
     console.log = originalLog;
@@ -699,8 +703,8 @@ function printCoverage(label: string, stats: CoverageStats, derivedPct: number):
   console.log(`${label}`);
   console.log(`  Cells: ${formatCount(stats.cells)} (${formatCount(stats.closedCells)} closed, ${formatCount(stats.partiallyOpenCells)} partially open, ${formatCount(stats.openCells)} open)`);
   console.log(`  Claim units: ${formatCount(stats.possibleClaims)} total, ${formatCount(stats.closedClaims)} closed, ${formatCount(stats.openClaims)} open (${percentage(stats.closedClaims, stats.possibleClaims)}% filled)`);
-  console.log(`  Automatic proofs written: ${formatCount(stats.automaticProofsWritten)} (${derivedPct}% of closed claim units)`);
-  console.log(`  Manually inputted claims: ${formatCount(stats.manuallyInputtedClaims)}`);
+  console.log(`  Claim units covered by generated proofs: ${formatCount(stats.automaticProofsWritten)} (${derivedPct}% of closed claim units)`);
+  console.log(`  Recorded or instantiated batch claim units: ${formatCount(stats.manuallyInputtedClaims)}`);
   console.log(`  Conditional closed claims: ${formatCount(stats.assumedClaims)}; unconditional: ${formatCount(stats.unconditionalClaims)}`);
 }
 
@@ -749,10 +753,47 @@ function printTextReport(database: DatabaseSchema, report: Report, args: Args): 
   }
 }
 
+function writePublicationStats(database: DatabaseSchema, report: Report): void {
+  const combined = report.coverage.combined;
+  const units = collectClaimUnits(database);
+  const batchUnits = units.filter((unit) => unit.state === 'closed' && unit.batchId && !unit.derived).length;
+  const certificates = database.adjacencyMatrix.matrix.flat().filter(Boolean).flatMap((relation) =>
+    [relation, relation?.noPolyDescription, relation?.quasiDescription]
+  ).filter((claim) => claim?.proof && claim.proof.rule !== 'authored').length
+    + database.languages.flatMap((language) => [
+      ...Object.values(language.properties.queries ?? {}),
+      ...Object.values(language.properties.transformations ?? {})
+    ]).filter((claim) => claim?.proof && claim.proof.rule !== 'authored').length;
+  const translations = database.translatabilityMatrix?.matrix.flat() ?? [];
+  const closedTranslations = translations.filter(Boolean).length;
+  const translationCertificates = translations.filter((claim) => claim?.proof && claim.proof.rule !== 'authored').length;
+  const stats = {
+    languages: database.languages.length,
+    claimUnits: combined.possibleClaims,
+    closedClaims: combined.closedClaims,
+    openClaims: combined.openClaims,
+    inferredClaimUnits: combined.automaticProofsWritten,
+    batchClaimUnits: batchUnits,
+    explicitlyRecordedClaimUnits: combined.manuallyInputtedClaims - batchUnits,
+    propagatedPercentage: report.derivedPercentageByCategory.combined,
+    generatedCertificates: certificates,
+    translations: {
+      claimUnits: report.coverage.edges.cells,
+      closedClaims: closedTranslations,
+      openClaims: report.coverage.edges.cells - closedTranslations,
+      generatedCertificates: translationCertificates,
+      propagatedPercentage: percentage(translationCertificates, closedTranslations)
+    }
+  };
+
+  writeFileSync(new URL('../docs/zoo-statistics.json', import.meta.url), JSON.stringify(stats, null, 2) + '\n');
+}
+
 function main(): void {
   const args = parseArgs();
   const database = loadDatabase();
   const report = buildReport(database, args);
+  if (process.argv.includes('--write-publication')) writePublicationStats(database, report);
 
   if (args.json) {
     console.log(JSON.stringify(report, null, 2));

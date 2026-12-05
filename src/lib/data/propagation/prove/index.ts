@@ -1,3 +1,4 @@
+import { authoredRelation } from '../../authored-relation.js';
 import type {
   DirectedSuccinctnessRelation,
   DirectedTranslatabilityRelation,
@@ -200,7 +201,7 @@ function validateOldProof(
     origin: metadata.origin,
     refs: metadata.refs,
     description: metadata.description,
-    assumption: metadata.assumption,
+    assumption: mergeAssumptions(metadata.assumption, certifiedMetadata(certified, premises).assumption),
     batchId: metadata.batchId,
     proof: metadata.proof
   };
@@ -873,35 +874,7 @@ function reconstructBackwardPath(
 export function stripGeneratedFacts(data: GraphData): void {
   for (let i = 0; i < data.adjacencyMatrix.matrix.length; i += 1) {
     for (let j = 0; j < data.adjacencyMatrix.matrix[i].length; j += 1) {
-      const relation = data.adjacencyMatrix.matrix[i][j];
-      if (!relation) continue;
-      if (relation.status === 'no-poly-quasi' && (relation.noPolyDescription || relation.quasiDescription)) {
-        const noPolyDerived = relation.noPolyDescription?.derived === true || relation.noPolyDescription?.origin === 'derived';
-        const quasiDerived = relation.quasiDescription?.derived === true || relation.quasiDescription?.origin === 'derived';
-        if (noPolyDerived && quasiDerived) {
-          data.adjacencyMatrix.matrix[i][j] = null;
-        } else if (noPolyDerived && relation.quasiDescription) {
-          data.adjacencyMatrix.matrix[i][j] = {
-            status: 'unknown-poly-quasi',
-            refs: relation.quasiDescription.refs,
-            description: relation.quasiDescription.description,
-            assumption: relation.assumption,
-            hidden: false,
-            derived: false
-          };
-        } else if (quasiDerived && relation.noPolyDescription) {
-          data.adjacencyMatrix.matrix[i][j] = {
-            status: 'no-poly-unknown-quasi',
-            refs: relation.noPolyDescription.refs,
-            description: relation.noPolyDescription.description,
-            assumption: relation.assumption,
-            hidden: false,
-            derived: false
-          };
-        }
-      } else if (relation.derived === true || relation.origin === 'derived' || relation.origin === 'batch') {
-        data.adjacencyMatrix.matrix[i][j] = null;
-      }
+      data.adjacencyMatrix.matrix[i][j] = authoredRelation(data.adjacencyMatrix.matrix[i][j]);
     }
   }
 
@@ -983,8 +956,8 @@ export function serializeCertifiedFacts(
           hidden: false,
           derived: notLeP.origin === 'derived' && leQ.origin === 'derived',
           origin: notLeP.origin === 'derived' && leQ.origin === 'derived' ? 'derived' : 'authored',
-          noPolyDescription: descriptionComponent(notLeP),
-          quasiDescription: descriptionComponent(leQ),
+          noPolyDescription: descriptionComponent(notLeP, Boolean(leQ.assumption)),
+          quasiDescription: descriptionComponent(leQ, Boolean(notLeP.assumption)),
           description: [
             'First, we show no polynomial compilation exists.',
             notLeP.description,
@@ -1299,10 +1272,11 @@ function relationFromFact(status: string, fact: CertifiedFact) {
   };
 }
 
-function descriptionComponent(fact: CertifiedFact) {
+function descriptionComponent(fact: CertifiedFact, otherComponentIsConditional: boolean) {
   return {
     description: fact.description ?? '',
     refs: fact.refs,
+    ...(fact.assumption || otherComponentIsConditional ? { assumption: fact.assumption ?? null } : {}),
     derived: fact.origin === 'derived',
     origin: fact.origin,
     ...(fact.proof && { proof: fact.proof })

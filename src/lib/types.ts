@@ -319,6 +319,8 @@ export interface DescriptionComponent {
   derived: boolean;
   /** Provenance category for this proof component. */
   origin?: ClaimOrigin;
+  /** Assumption of this component. Null explicitly marks an unconditional component. */
+  assumption?: string | null;
   /** Structured human-proof certificate for propagation reuse. */
   proof?: PropagationProof;
 }

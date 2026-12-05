@@ -681,6 +681,10 @@
   }
 
   onMount(() => {
+    lastGraphData = graphData;
+    lastSandboxMode = sandboxMode;
+    lastGraphRenderSignature = graphRenderSignature(graphData);
+    lastGraphPositionSignature = graphPositionSignature(graphData);
     ensureCytoscapePluginsRegistered();
     createGraph();
     
@@ -689,11 +693,11 @@
     };
   });
 
-  // Recreate graph when graphData changes
-  let lastGraphData = graphData;
-  let lastSandboxMode = sandboxMode;
-  let lastGraphRenderSignature = graphRenderSignature(graphData);
-  let lastGraphPositionSignature = graphPositionSignature(graphData);
+  // Cached render inputs are recorded alongside the initial graph.
+  let lastGraphData: typeof graphData | undefined;
+  let lastSandboxMode: boolean | undefined;
+  let lastGraphRenderSignature: string | undefined;
+  let lastGraphPositionSignature: string | undefined;
   $effect(() => {
     if ((graphData !== lastGraphData || sandboxMode !== lastSandboxMode) && graphContainer) {
       const nextRenderSignature = graphRenderSignature(graphData);

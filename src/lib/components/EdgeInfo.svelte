@@ -116,23 +116,23 @@
   }
 
   function translatorKnown(data: GraphData | FilteredGraphData, source: string, target: string): boolean {
-    return translatorStatus(data, source, target) === 'poly';
+    return translatorFor(data, source, target)?.status === 'poly';
   }
 
-  function translatorStatus(
+  function translatorFor(
     data: GraphData | FilteredGraphData,
     source: string,
     target: string
-  ): 'poly' | 'no-poly' | null {
+  ) {
     const sourceIndex = data.translatabilityMatrix?.indexByLanguage[source];
     const targetIndex = data.translatabilityMatrix?.indexByLanguage[target];
     if (sourceIndex === undefined || targetIndex === undefined) return null;
-    return data.translatabilityMatrix?.matrix[sourceIndex]?.[targetIndex]?.status ?? null;
+    return data.translatabilityMatrix?.matrix[sourceIndex]?.[targetIndex] ?? null;
   }
 
   const translatorRuledOut = $derived(
     selectedEdge
-      ? translatorStatus(graphData, selectedEdge.source, selectedEdge.target) === 'no-poly'
+      ? translatorFor(graphData, selectedEdge.source, selectedEdge.target)?.status === 'no-poly'
       : false
   );
 
@@ -216,6 +216,8 @@
 
     collectRefs(originalEdge.forward);
     collectRefs(originalEdge.backward);
+    collectRefs(translatorFor(graphData, originalEdge.source, originalEdge.target));
+    collectRefs(translatorFor(graphData, originalEdge.target, originalEdge.source));
 
     const referenceMap = new Map(graphData.references.map((ref) => [ref.id, ref]));
     for (const id of refIds) {
@@ -312,7 +314,7 @@
   }
 
   function derivedLabel(label: string, derived?: boolean) {
-    return derived ? `${label} (derived)` : label;
+    return derived ? `${label} (inferred)` : label;
   }
 
 </script>
@@ -339,12 +341,8 @@
         
         <div class="space-y-4">
 {#snippet directionBlock(fromName: string, toName: string, relation: DirectedSuccinctnessRelation, editable = false)}
+            {@const translation = originalEdge && translatorFor(graphData, editable ? originalEdge.source : originalEdge.target, editable ? originalEdge.target : originalEdge.source)}
             <div class="direction-block">
-              {#if false}<h5 class="font-semibold text-gray-900 mb-2">
-                <MathText text={fromName} className="inline" />
-                <span> &rarr; </span>
-                <MathText text={toName} className="inline" />
-              </h5>{/if}
               {#if sandboxMode && editable}
                 <div class="status-control" bind:this={statusDropdownRoot}>
                   <button
@@ -421,6 +419,11 @@
                     >[{getGlobalRefNumber(refId) ?? '?'}]</button>{/each}{/if}
                 </h5>
               {/if}
+              {#if !(sandboxMode && editable) && relation.status !== 'unknown-both'}
+                <p class="claim-provenance">
+                  {relation.derived ? 'Inferred by the propagator' : relation.noPolyDescription?.derived || relation.quasiDescription?.derived ? 'Includes an inferred claim' : 'Explicitly recorded'}
+                </p>
+              {/if}
               {#if relation.description && !(sandboxMode && editable)}
                 <MathText
                   text={relation.description}
@@ -435,7 +438,7 @@
                   {#if draftEdgeStatus === 'poly' || relation.status === 'poly'}
                     <label class:translator-unavailable={translatorRuledOut} class="translator-choice" title={translatorRuledOut ? 'A polynomial-time translator is ruled out by the current sandbox claims.' : undefined}>
                       <input type="checkbox" bind:checked={draftTranslatable} disabled={translatorRuledOut} onchange={commitSelectedEdgeEdit} />
-                      Polynomial-time translator exists?
+                      Assert a polynomial-time translator
                     </label>
                   {/if}
                   {#if draftEdgeStatus === 'no-poly-quasi' || relation.status === 'no-poly-quasi'}
@@ -454,7 +457,7 @@
                       onAddReference={onSandboxReferenceAdd}
                     />
                     <label class="editor-label" for="edge-quasi-description">
-                      {derivedLabel('Quasipolynomial Compilation', relation.quasiDescription?.derived ?? relation.derived)}
+                      {derivedLabel('Quasipolynomial Size Bound', relation.quasiDescription?.derived ?? relation.derived)}
                     </label>
                     <RichTextEditor
                       value={draftQuasiDescription}
@@ -482,6 +485,17 @@
                     />
                   {/if}
                 </div>
+              {/if}
+              {#if !(sandboxMode && editable)}
+                <details class="translation-detail">
+                  <summary>Polynomial-time translation · {translation?.status === 'poly' ? 'established' : translation?.status === 'no-poly' ? 'ruled out' : 'open'}{translation?.assumption ? ' under an assumption' : ''}</summary>
+                  {#if translation?.assumption}
+                    <MathText text={formatAssumptionForMathText(translation.assumption)} />
+                  {/if}
+                  {#if translation?.description}
+                    <MathText text={translation.description} onCitationClick={handleCitationClick} />
+                  {/if}
+                </details>
               {/if}
             </div>
           {/snippet}
@@ -566,7 +580,7 @@
                   {#if draftEdgeStatus === 'poly'}
                     <label class:translator-unavailable={translatorRuledOut} class="translator-choice" title={translatorRuledOut ? 'A polynomial-time translator is ruled out by the current sandbox claims.' : undefined}>
                       <input type="checkbox" bind:checked={draftTranslatable} disabled={translatorRuledOut} onchange={commitSelectedEdgeEdit} />
-                      Polynomial-time translator exists?
+                      Assert a polynomial-time translator
                     </label>
                   {/if}
                   {#if draftEdgeStatus === 'no-poly-quasi'}
@@ -582,7 +596,7 @@
                       }}
                       onAddReference={onSandboxReferenceAdd}
                     />
-                    <label class="editor-label" for="edge-quasi-description">Quasipolynomial Compilation</label>
+                    <label class="editor-label" for="edge-quasi-description">Quasipolynomial Size Bound</label>
                     <RichTextEditor
                       value={draftQuasiDescription}
                       {graphData}
@@ -635,6 +649,22 @@
 {/if}
 
 <style>
+  .claim-provenance {
+    margin: 0.25rem 0;
+    color: #475569;
+    font-size: 0.8125rem;
+  }
+
+  .translation-detail {
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+    color: #334155;
+  }
+
+  .translation-detail summary {
+    cursor: pointer;
+  }
+
   .edge-details {
     background: white;
     border: 1px solid #e5e7eb;

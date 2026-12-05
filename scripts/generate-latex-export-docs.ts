@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { initialGraphData, getAllEdgeFilters, getAllLanguageFilters } from '../src/lib/data/index.js';
 import { applyFiltersWithParams, computeEffectiveFilterState } from '../src/lib/filter-utils.js';
-import { createLatexExport } from '../src/lib/utils/latex-export.js';
+import { createLatexExport, renderTranslatabilityTableLatex } from '../src/lib/utils/latex-export.js';
 import type { ViewMode } from '../src/lib/types.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -12,9 +12,10 @@ const docsDir = path.join(__dirname, '..', 'docs');
 const languageFilters = getAllLanguageFilters();
 const edgeFilters = getAllEdgeFilters();
 
-const EXPORTS: Array<{ viewMode: ViewMode; title: string; filename: string }> = [
+const EXPORTS: Array<{ viewMode: ViewMode; title: string; filename: string; translatability?: boolean }> = [
   { viewMode: 'graph', title: 'Tractable Circuit Zoo Graph', filename: 'zoo-graph.tex' },
   { viewMode: 'succinctness', title: 'Tractable Circuit Zoo: Succinctness Table', filename: 'zoo-succinctness-table.tex' },
+  { viewMode: 'succinctness', title: 'Tractable Circuit Zoo: Translatability Table', filename: 'zoo-translatability-table.tex', translatability: true },
   { viewMode: 'queries', title: 'Tractable Circuit Zoo: Query Table', filename: 'zoo-queries-table.tex' },
   { viewMode: 'transforms', title: 'Tractable Circuit Zoo: Transformation Table', filename: 'zoo-transformations-table.tex' }
 ];
@@ -53,7 +54,7 @@ for (const item of EXPORTS) {
     filterState,
     item.viewMode
   );
-  const fragment = createLatexExport(item.viewMode, data).content;
+  const fragment = item.translatability ? renderTranslatabilityTableLatex(initialGraphData) : createLatexExport(item.viewMode, data).content;
   fs.writeFileSync(
     path.join(docsDir, item.filename),
     standaloneDocument(item.title, fragment, item.viewMode === 'graph'),

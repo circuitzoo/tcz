@@ -85,7 +85,7 @@ Note that "not supported" (which could be \texttt{no-poly} or \texttt{unknown}) 
 \paragraph{Assumptions.}
 Many \texttt{no-poly} results are conditional on complexity-theoretic assumptions such as $\text{P} \neq \text{NP}$ or the polynomial hierarchy not collapsing. Each entry in $M_s$ or $M_o$ may carry an optional \emph{assumption} string $c$ (e.g.\ ``$\text{P} \neq \text{NP}$''), meaning the result holds assuming $c$. When a derived result has multiple unique assumptions, these are merged by conjunction. As such, the handling of the assumptions in the algorithms below is as expected. 
 
-However, the current implementation does have a small flaw: the propagator does not "prioritize" unconditional results over conditional results, so we may end up with conditional results that could be upgraded to unconditional. Implementing a system that prioritizes unconditional results is simple: we would only need to double the status space $S$ and thus also double the runtime.
+The current implementation certifies unconditional derivations first. On a second pass it certifies conditional derivations and records the assumptions used by their premises.
 
 
 \subsection{Class-Level Liftability Note}
@@ -101,17 +101,14 @@ With this semantics, the following lifts are supported:
   \item and subset lifts $\text{dec-SDNNF}_T \to \text{d-SDNNF}_T \to \text{SDNNF}_T$.
 \end{itemize}
 
-By contrast, fixed-order quasi lifts from structured families are not established by current citations:
-\begin{itemize}
-  \item $\text{SDNNF}_T \to \text{nOBDD}_{<}$,
-  \item $\text{d-SDNNF}_T \to \text{uOBDD}_{<}$,
-  \item $\text{dec-SDNNF}_T \to \text{OBDD}_{<}$.
-\end{itemize}
-
-The reason is that the cited construction chooses an output order $\pi(\mathcal{D},T)$ that may depend
-on the specific input circuit $\mathcal{D}$, so one fixed target order per source class member is not guaranteed.
-
-
+For each vtree $T$, the leaf order that visits the smaller subtree first
+(with ties broken to the left) is common to all circuits respecting $T$.
+The light-edge construction of Bollig and Buttkus, with leaf counts
+determining the traversal, gives quasipolynomial simulations from
+$\text{SDNNF}_T$ to $\text{nOBDD}_{<}$ and from $\text{d-SDNNF}_T$ to
+$\text{uOBDD}_{<}$ when the source encoding includes the vtree.
+See the current succinctness table and its source descriptions for the
+bounds used in the Zoo.
 
 \subsection{Transitivity Lemmas}
 
@@ -208,7 +205,7 @@ For each pair of languages $L_1, L_2$ and each query $q$, if $q$ is unsupported 
 
 Since Phase~6 may add translatability facts that affect the earlier query phases, the entire propagator (Phases~1--6) is wrapped in a global fixed-point loop, although usually this requires no more than 2 iterations to converge.
 
-\section{Meta-Knowledge Compilation (Needs rewrite)}
+\section{Meta-Knowledge Compilation Prototype}
 
 As hinted above, the knowledge base itself can be cast as a propositional satisfiability problem. We have implemented this encoding and compiled it to d-DNNF, enabling model counting and surprise analysis over the space of consistent worlds.
 
@@ -229,6 +226,7 @@ The resulting formula~$\Sigma$ has 840~variables and 17{,}121~clauses: 420 impli
 
 The CNF was compiled to a smooth d-DNNF using c2d~v2.20 in approximately 14~seconds, producing a 243{,}170-node circuit (4.5\,MB). From this compiled representation we extract:
 
+\paragraph{Historical prototype snapshot.} These counts refer to the earlier encoding, before the current language catalog and polynomial translation relation.
 \begin{itemize}
   \item \textbf{Model count.} $\text{MC}(\Sigma) = 1{,}466{,}882{,}601 \approx 2^{30.45}$ consistent worlds.
   \item \textbf{Clausal entailment.} Of the 840~variables, 241~are entailed true, 500~are entailed false, and 99~are free (unknown).
@@ -236,47 +234,19 @@ The CNF was compiled to a smooth d-DNNF using c2d~v2.20 in approximately 14~seco
 \end{itemize}
 
 \subsection{Surprise Analysis}
-
-For each free variable~$v$ and truth value $\textit{val} \in \{\top, \bot\}$, the \emph{surprise} of the hypothetical result $v = \textit{val}$ is:
+Given a propositional encoding $\Sigma$ of the database and its rules, the
+surprise of assigning $v$ the truth value $b$ is
 \[
-  \text{surprise}(v = \textit{val}) \;=\; \log_2 \frac{\text{MC}(\Sigma)}{\text{MC}(\Sigma \mid v = \textit{val})}
+  \log_2\frac{\operatorname{MC}(\Sigma)}
+                 {\operatorname{MC}(\Sigma\mid v=b)}.
 \]
-% \oliver{I've now thought about it, and this definition makes perfect sense! The quantity $-\log_2 p(E)$ is sometimes called \emph{surprisal} (or \emph{self-information}) of the event $E$, and the (Shannon) entropy of a random variable (indicator for the event) is exactly the expectation of the surprisal. Specifically, if we consider the uniform distribution over the models of $\Sigma$, then it is easy (and worthwhile) to check that your above definition of surprise is exactly computing the \emph{surprisal} of the event v=val. Maybe you already had this in mind during the meeting, but I did not follow all this if you did already have it in mind, and I think this additional context completely justifies the definition. (And, funnily, I don't think you really need to add any such justification in the writing, I'm more just glad that it exists, convincing me that this is the "right" definition/quantity to use.}
-Higher surprise means the result eliminates a larger fraction of consistent worlds. Table~\ref{tab:surprise} lists the 20~most informative open problems. The cSDD language dominates the ranking because it is a recently introduced language with few known succinctness relationships, making each potential result highly constraining.
-
-\begin{table}[ht]
-\centering
-\small
-\caption{Top 20 most informative open problems by maximum surprise (bits). $\text{s}(\top)$ and $\text{s}(\bot)$ denote the surprise of the variable being true or false, respectively. By nature, it is highly unlikely that any of these results holds; however, if we could resolve even one, it would yield a large amount of information about the structure of the KC landscape.}
-\label{tab:surprise}
-\begin{tabular}{clrr}
-\textbf{Rank} & \textbf{Variable} & $\mathbf{s(\top)}$ & $\mathbf{s(\bot)}$ \\ \hline
-1 & $P(\text{dec-SDNNF} \to \text{cSDD})$ & 11.84 & 0.00 \\
-2 & $P(\text{SDD} \to \text{cSDD})$ & 11.81 & 0.00 \\
-3 & $P(\text{IP} \to \text{cSDD})$ & 11.55 & 0.00 \\
-4 & $P(\text{uOBDD} \to \text{cSDD})$ & 11.35 & 0.00 \\
-5 & $Q(\text{DNF} \to \text{cSDD})$ & 10.48 & 0.00 \\
-6 & $P(\text{cSDD} \to \text{MODS})$ & 9.49 & 0.00 \\
-7 & $Q(\text{d-SDNNF} \to \text{cSDD})$ & 8.00 & 0.01 \\
-8 & $Q(\text{uOBDD} \to \text{cSDD})$ & 8.00 & 0.01 \\
-9 & $Q(\text{IP} \to \text{cSDD})$ & 7.99 & 0.01 \\
-10 & $Q(\text{SDD} \to \text{cSDD})$ & 7.15 & 0.01 \\
-11 & $P(\text{nOBDD} \to \text{FBDD})$ & 6.89 & 0.01 \\
-12 & $P(\text{SDNNF} \to \text{dec-DNNF})$ & 6.88 & 0.01 \\
-13 & $P(\text{OBDD} \to \text{cSDD})$ & 6.87 & 0.01 \\
-14 & $P(\text{DNF} \to \text{nOBDD})$ & 5.77 & 0.03 \\
-15 & $P(\text{IP} \to \text{uOBDD})$ & 5.35 & 0.04 \\
-16 & $Q(\text{cSDD} \to \text{FBDD})$ & 0.04 & 5.35 \\
-17 & $Q(\text{cSDD} \to \text{dec-DNNF})$ & 0.04 & 5.35 \\
-18 & $P(\text{OBDD}_< \to \text{cSDD})$ & 5.24 & 0.04 \\
-19 & $Q(\text{OBDD} \to \text{cSDD})$ & 4.98 & 0.05 \\
-20 & $Q(\text{dec-SDNNF} \to \text{cSDD})$ & 4.98 & 0.05 \\
-\end{tabular}
-\end{table}
+A higher score means the assignment eliminates a larger fraction of
+consistent worlds. Use the release database and its current inference rules
+to generate rankings for a new snapshot.
 
 \subsection{Research Value}
 
-The surprise metric from Table~\ref{tab:surprise} ranks variables by how informative a single direction is, but many open problems are highly asymmetric: one outcome is very surprising while the other is nearly trivial.  To capture the value of investigating an open problem \emph{regardless of outcome}, we define the \textbf{research value}:
+The surprise metric from a new ranking ranks variables by how informative a single direction is, but many open problems are highly asymmetric: one outcome is very surprising while the other is nearly trivial.  To capture the value of investigating an open problem \emph{regardless of outcome}, we define the \textbf{research value}:
 \[
   \text{RV}(v) \;=\; \text{surprise}(v = \top) \;\cdot\; \text{surprise}(v = \bot)
 \]

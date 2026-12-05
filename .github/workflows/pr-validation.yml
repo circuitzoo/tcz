@@ -28,3 +28,20 @@ jobs:
 
       - name: Type check
         run: npm run check
+
+      - name: Run automated regression tests
+        run: npm test
+
+      - name: Check generated publication material
+        run: |
+          npm run generate:publication
+          git diff --exit-code -- docs/
+
+      - name: Build the production site
+        run: npm run build
+
+      - name: Install Chromium for browser tests
+        run: npx playwright install --with-deps chromium
+
+      - name: Run browser regression tests
+        run: npm run test:e2e

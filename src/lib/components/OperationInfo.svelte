@@ -240,6 +240,12 @@
           </div>
         </div>
 
+        {#if !sandboxMode && selectedOperationCell.support.complexity !== 'unknown-to-us'}
+          <p class="mb-2 text-sm text-slate-600">
+            {selectedOperationCell.support.derived ? 'Inferred by the propagator' : selectedOperationCell.support.batchId ? 'Instantiated from a recorded batch claim' : 'Explicitly recorded'}
+          </p>
+        {/if}
+
         {#if selectedOperationCell.support.description && !sandboxMode}
           <div class="description-section">
             <MathText 

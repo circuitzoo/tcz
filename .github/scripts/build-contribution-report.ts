@@ -19,7 +19,13 @@ const EXPECTED_CHANGED_FILES = new Set([
   'docs/succinctness.tex',
   'docs/queries.tex',
   'docs/transformations.tex',
-  'docs/refs.bib'
+  'docs/refs.bib',
+  'docs/zoo-graph.tex',
+  'docs/zoo-succinctness-table.tex',
+  'docs/zoo-translatability-table.tex',
+  'docs/zoo-queries-table.tex',
+  'docs/zoo-transformations-table.tex',
+  'docs/zoo-statistics.json'
 ]);
 
 const IGNORED_WORKFLOW_FILES = new Set([

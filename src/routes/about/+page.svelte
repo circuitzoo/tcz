@@ -1,8 +1,25 @@
 <script lang="ts">
+	import stats from '../../../docs/zoo-statistics.json';
+	import succinctnessTex from '../../../docs/zoo-succinctness-table.tex?url';
+	import translationsTex from '../../../docs/zoo-translatability-table.tex?url';
+	import queriesTex from '../../../docs/zoo-queries-table.tex?url';
+	import transformationsTex from '../../../docs/zoo-transformations-table.tex?url';
 	import MathText from '$lib/components/MathText.svelte';
 	import { getGlobalRefNumber, getReferences } from '$lib/data/references.js';
 
-	const aboutReferences = getReferences('Fargier_2013', 'TCZ_Forthcoming');
+	const paper = getReferences('kahdian2027tractable')[0];
+	let copyStatus = $state('');
+
+	async function copyCitation() {
+		try {
+			await navigator.clipboard.writeText(paper.bibtex ?? '');
+			copyStatus = 'BibTeX copied.';
+		} catch {
+			copyStatus = 'Clipboard access is unavailable. Select and copy the entry below.';
+		}
+	}
+
+	const aboutReferences = getReferences('Fargier_2013', 'kahdian2027tractable');
 </script>
 
 <svelte:head>
@@ -23,27 +40,39 @@
 			/>
 		</section>
 
+		<section id="citation" class="citation">
+			<h2>Cite the Zoo</h2>
+			<p>David Kahdian, Oliver Broadrick, Renato L. Geh, and Guy Van den Broeck.
+				<em>A Tractable Circuit Zoo.</em> AAAI Conference on Artificial Intelligence (AAAI-27), 2027. Accepted, forthcoming.</p>
+			<button type="button" class="copy-citation" onclick={copyCitation}>Copy BibTeX</button>
+			<span role="status">{copyStatus}</span>
+			<pre>{paper.bibtex}</pre>
+		</section>
+
 		<section>
-			<h2>Zoo Features</h2>
-			<MathText
-				as="p"
-				text={`In addition to the manually maintained database of representation languages and their succinctness and tractability relations, the zoo performs automated reasoning using simple inference rules. For example, succinctness is transitive: if A compiles to B and B compiles to C, then A compiles to C. Throughout the zoo, \\emph{zebra} cells—i.e., cells with a striped background—denote results which were derived automatically in this way.`}
-			/>
-			<p>
-				This makes it easy to check consistency of the database, and reduces the number of
-				relations that need to be manually entered. It also makes it fun to consider
-				“possible worlds”. By entering “sandbox mode” the user can enter hypothetical
-				(yet unproven) relations and immediately visualize what other relations follow
-				from their hypotheses. The zoo will soon have a user interface for contributing
-				directly through the website.
-			</p>
+			<h2>How results enter the Zoo</h2>
+			<p>Maintainers explicitly record claims and their sources. The propagator derives additional entries from those claims, using rules such as transitivity of succinctness. Stripes mark entries inferred by the propagator. Many inferred entries already appear in the literature.</p>
+			<p>The paper identifies and justifies its original mathematical contributions. The Zoo uses stripes to show how an entry was obtained. The bibliography and proof panels give its sources.</p>
+			<p>Use Sandbox to try hypothetical claims and inspect their consequences. You can prepare a contribution and post it for public maintainer review on GitHub. Maintainers verify the mathematics and citations. The propagator supplies additional inferences and consistency checks.</p>
+		</section>
+
+		<section>
+			<h2>Coverage</h2>
+			<p>The Zoo lists {stats.languages} language entries and {stats.claimUnits.toLocaleString('en-US')} claim units across succinctness, queries, and transformations. Of those, {stats.closedClaims.toLocaleString('en-US')} are established and {stats.openClaims} are open. The propagator inferred {stats.inferredClaimUnits.toLocaleString('en-US')} of the established units ({stats.propagatedPercentage}%), with a further {stats.batchClaimUnits} instances of recorded batch claims.</p>
+			<p>Polynomial-time translation is tracked separately. The Zoo has evidence for {stats.translations.closedClaims} of {stats.translations.claimUnits} directed translation entries.</p>
+			<ul class="publication-tables" aria-label="Download LaTeX tables">
+				<li><a href={succinctnessTex} download="zoo-succinctness-table.tex">Succinctness</a></li>
+				<li><a href={translationsTex} download="zoo-translatability-table.tex">Translatability</a></li>
+				<li><a href={queriesTex} download="zoo-queries-table.tex">Queries</a></li>
+				<li><a href={transformationsTex} download="zoo-transformations-table.tex">Transformations</a></li>
+			</ul>
 		</section>
 
 		<section>
 			<h2>Central Concepts</h2>
 			<MathText
 				as="p"
-				text={`We give informal descriptions of some central concepts, leaving formal definitions to the literature (see, e.g., \\citet{Fargier_2013,TCZ_Forthcoming}).`}
+				text={`We give informal descriptions of some central concepts, leaving formal definitions to the literature (see, e.g., \\citet{Fargier_2013,kahdian2027tractable}).`}
 			/>
 
 			<MathText
@@ -117,6 +146,39 @@
 		margin: 0 auto;
 		padding: 2rem 1.5rem;
 		color: #334155;
+	}
+
+	.citation {
+		padding: 1rem;
+		border: 1px solid #cbd5e1;
+		border-radius: 0.5rem;
+	}
+
+	.citation pre {
+		margin-top: 0.75rem;
+		padding: 0.75rem;
+		overflow: auto;
+		background: #f1f5f9;
+		font-size: 0.8125rem;
+	}
+
+	.publication-tables {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem 1rem;
+		margin-top: 0.5rem;
+	}
+
+	.publication-tables a {
+		color: #1d4ed8;
+		text-decoration: underline;
+	}
+
+	.copy-citation {
+		margin-top: 0.5rem;
+		padding: 0.375rem 0.625rem;
+		border: 1px solid #cbd5e1;
+		border-radius: 0.375rem;
 	}
 
 	.about-header {

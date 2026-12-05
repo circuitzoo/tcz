@@ -13,14 +13,17 @@ function partialRelation(
     noPolyDescription: _noPolyDescription,
     quasiDescription: _quasiDescription,
     proof: _proof,
+    assumption,
     ...base
   } = relation;
 
+  const authoredAssumption = component.assumption === undefined ? assumption : component.assumption;
   return {
     ...base,
     status,
     description: component.description,
     refs: [...component.refs],
+    ...(authoredAssumption ? { assumption: authoredAssumption } : {}),
     derived: false,
     origin: 'authored'
   };

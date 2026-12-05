@@ -487,6 +487,35 @@ function validateAssumptions(assumptions: string[] | undefined, errors: string[]
   }
 }
 
+function validateTranslations(data: GraphData, knownRefs: Set<string>, errors: string[]): void {
+  const translations = data.translatabilityMatrix;
+  if (!translations) return;
+  const ids = data.adjacencyMatrix.languageIds;
+  if (translations.languageIds.length !== ids.length || translations.matrix.length !== ids.length) {
+    errors.push('Translatability matrix must match the language catalog');
+    return;
+  }
+  for (const [source, id] of ids.entries()) {
+    if (translations.languageIds[source] !== id || translations.indexByLanguage[id] !== source) {
+      errors.push(`Translatability matrix index disagrees for "${id}"`);
+      continue;
+    }
+    const row = translations.matrix[source];
+    if (!row || row.length !== ids.length) {
+      errors.push(`Translatability matrix row for "${id}" has the wrong length`);
+      continue;
+    }
+    for (const [target, relation] of row.entries()) {
+      if (!relation) continue;
+      const label = `Translation ${id} -> ${ids[target]}`;
+      if (source === target || (relation.status !== 'poly' && relation.status !== 'no-poly')) {
+        errors.push(`${label} has an invalid status or endpoints`);
+      }
+      ensureRefsExist(relation.refs, label, knownRefs, errors);
+    }
+  }
+}
+
 export function validateDatasetStructure(data: GraphData): TransformValidationResult {
   const errors: string[] = [];
   const knownLanguages = collectLanguageIdentifiers(data.languages, errors);
@@ -501,6 +530,7 @@ export function validateDatasetStructure(data: GraphData): TransformValidationRe
   validateDefinitions(data.definitions, globalReferenceRegistry, errors);
 
   validateRelations(data.adjacencyMatrix, knownLanguages, globalReferenceRegistry, errors);
+  validateTranslations(data, globalReferenceRegistry, errors);
   validateRelationMacros(data, errors);
 
   return errors.length > 0 ? { ok: false, errors } : { ok: true };

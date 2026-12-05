@@ -6,8 +6,8 @@ json_value() {
 	node -e "
 		const payload = require('./contribution.json');
 		const contributor = payload.contributor || {};
-		if ('$field' === 'name') process.stdout.write(String(contributor.name || 'Anonymous contributor'));
-		if ('$field' === 'email') process.stdout.write(String(contributor.email || 'anonymous@example.invalid'));
+		if ('$field' === 'name') process.stdout.write(String(contributor.name || ''));
+		if ('$field' === 'email') process.stdout.write(String(contributor.email || ''));
 		if ('$field' === 'github') process.stdout.write(String(contributor.github || ''));
 		if ('$field' === 'note') process.stdout.write(String(contributor.note || ''));
 		if ('$field' === 'submissionId') process.stdout.write(String(payload.submissionId || ''));

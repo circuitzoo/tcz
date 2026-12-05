@@ -14,12 +14,15 @@
 		"test:latex-projection": "node --import ./scripts/tsx-register.mjs scripts/latex-authored-projection-test.ts",
 		"test:latex-export": "node --import ./scripts/tsx-register.mjs scripts/latex-export-test.ts",
 		"test:canonical-dataset": "node --import ./scripts/tsx-register.mjs scripts/canonical-dataset-validation-test.ts",
+		"generate:publication": "npm run generate:latex-exports && npm run stats -- --write-publication",
 		"generate:latex-exports": "node --import ./scripts/tsx-register.mjs scripts/generate-latex-export-docs.ts",
+		"test:e2e": "node scripts/browser-release-test.mjs",
+		"test:release": "node --import ./scripts/tsx-register.mjs scripts/release-regression-test.ts",
 		"test:propagation-refs": "node --import ./scripts/tsx-register.mjs scripts/propagation-entity-reference-test.ts",
+		"test": "npm run test:canonical-dataset && npm run test:propagation-refs && npm run test:release && npm run test:latex-projection && npm run test:latex-export && node --import ./scripts/tsx-register.mjs scripts/math-text-entity-test.ts",
 		"deploy": "npm run build",
 		"stats": "node --import ./scripts/tsx-register.mjs scripts/database-stats.ts",
 		"refresh": "node --import ./scripts/tsx-register.mjs scripts/refresh-derived.ts",
-
 		"migrate:translatability": "node --import ./scripts/tsx-register.mjs scripts/migrate-translatability.ts",
 		"to-json": "node --import ./scripts/tsx-register.mjs scripts/latex-bijection.ts --to-json",
 		"to-latex": "node --import ./scripts/tsx-register.mjs scripts/latex-bijection.ts --to-latex && npm run push-overleaf",
@@ -34,6 +37,7 @@
 		"@types/node": "^24.13.3",
 		"autoprefixer": "^10.5.2",
 		"esbuild": "^0.28.1",
+		"playwright": "^1.65.2",
 		"svelte": "^5.56.4",
 		"svelte-check": "^4.7.2",
 		"tailwindcss": "^3.4.19",
@@ -49,7 +53,7 @@
 		"cytoscape-elk": "^2.3.0",
 		"cytoscape-node-edge-html-label": "^1.0.6",
 		"elkjs": "^0.11.1",
-		"katex": "^0.16.47"
+		"katex": "^0.19.1"
 	},
 	"overrides": {
 		"cookie": "^0.7.2"
