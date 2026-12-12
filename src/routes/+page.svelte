@@ -1769,9 +1769,10 @@
         </details>
 
         {#if contributionSubmitted}
-          <p role="status">Sent to GitHub. The bot will create a public issue. Your sandbox draft is saved.</p>
+          <p role="status">Sent to GitHub. The workflow will open a pull request after validation. Your sandbox draft is saved.</p>
+          <a href="https://github.com/circuitzoo/tcz/actions/workflows/process-contribution.yml" target="_blank" rel="noreferrer">View contribution runs</a>
         {:else}
-          <p>The bot will open a public GitHub issue. Include your sources and a short explanation for the maintainers.</p>
+          <p>The workflow will validate your changes and open a public GitHub pull request. Include your sources and a short explanation for the maintainers.</p>
           <label class="field-label" for="sandbox-contributor-name">Name</label>
           <input id="sandbox-contributor-name" class="field-control" maxlength="100" bind:value={contributorName} disabled={submittingContribution} />
           <label class="field-label" for="sandbox-contributor-github">GitHub handle (optional)</label>

@@ -101,9 +101,17 @@ if [[ -n "$CONTRIBUTOR_GITHUB" ]]; then
 	AUTHOR_EMAIL="${CONTRIBUTOR_GITHUB}@users.noreply.github.com"
 fi
 
-git commit --author="${AUTHOR_NAME} <${AUTHOR_EMAIL}>" -m "$COMMIT_MSG"
-
-git push origin "$BRANCH_NAME"
+REMOTE_BRANCH=$(git ls-remote --heads origin "refs/heads/$BRANCH_NAME")
+if [[ -n "$REMOTE_BRANCH" ]]; then
+	git fetch --no-tags origin "refs/heads/$BRANCH_NAME"
+	if ! git diff --cached --quiet FETCH_HEAD; then
+		echo "Contribution branch ${BRANCH_NAME} already exists with different files." >&2
+		exit 1
+	fi
+else
+	git commit --author="${AUTHOR_NAME} <${AUTHOR_EMAIL}>" -m "$COMMIT_MSG"
+	git push origin "$BRANCH_NAME"
+fi
 
 PR_TITLE="Data contribution ${BRANCH_SLUG}"
 if [[ -n "$CONTRIBUTOR_GITHUB" ]]; then

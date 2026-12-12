@@ -1,6 +1,8 @@
 name: Process Data Contribution
 
 on:
+  repository_dispatch:
+    types: [data-contribution]
   workflow_dispatch:
     inputs:
       issue:
@@ -9,7 +11,7 @@ on:
         type: number
 
 concurrency:
-  group: contribution-${{ inputs.issue }}
+  group: contribution-${{ github.event_name }}-${{ inputs.issue || github.run_id }}
   cancel-in-progress: false
 
 permissions:
@@ -30,16 +32,21 @@ jobs:
           node-version: '24'
           cache: npm
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Import sandbox submission
+        if: github.event_name == 'repository_dispatch'
+        run: node .github/scripts/import-contribution.mjs "$GITHUB_EVENT_PATH" contribution.json --dispatch
 
       - name: Import sandbox edits from the selected issue
+        if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
           ISSUE_NUMBER: ${{ inputs.issue }}
         run: |
           gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE_NUMBER" > "$RUNNER_TEMP/issue.json"
           node .github/scripts/import-contribution.mjs "$RUNNER_TEMP/issue.json" contribution.json
+
+      - name: Install dependencies
+        run: npm ci
 
       - name: Generate contribution files
         run: node --import ./scripts/tsx-register.mjs .github/scripts/generate-contribution.ts
