@@ -112,6 +112,28 @@ try {
     assert.equal(await filters.evaluate((element) => document.activeElement === element), true);
 
     if (viewport.width === 1440) {
+      const entailmentUrl = origin + '/#op/lang_91f812d0/SE';
+      const proof = page.locator('.operation-cell-details');
+      await page.goto(entailmentUrl);
+      await proof.getByText('Inferred by the propagator', { exact: true }).waitFor();
+      await proof.getByText('Proof premises', { exact: true }).click();
+      await screenshot('entailment-proof');
+      await proof.getByRole('link', { name: /Bounded Conjunction in d-SDNNF/ }).click();
+      await proof.getByRole('heading', { name: 'Transformation Tractability' }).waitFor();
+      await proof.getByText('Explicitly recorded', { exact: true }).waitFor();
+
+      await page.goto(entailmentUrl);
+      await proof.getByText('Proof premises', { exact: true }).click();
+      await proof.getByRole('link', { name: /Model Counting in d-SDNNF/ }).click();
+      await proof.getByText('(Model Counting)', { exact: true }).waitFor();
+      await proof.getByText('Proof premises', { exact: true }).click();
+      await proof.locator('[data-proof-premises] a[href="/#edge/lang_91f812d0/lang_ea9b5299"]').click();
+      await page.locator('.edge-details').getByText('Polynomial-time translation · established', { exact: true }).first().click();
+
+      // A ruled-out compiler can coexist with an open size relationship.
+      await page.goto(origin + '/#edge/lang_6ae90adc/lang_6c130090');
+      await page.locator('.edge-details').getByText(/Polynomial-time translation · ruled out under an assumption/).first().click();
+
       await page.getByRole('button', { name: 'Succinctness', exact: true }).click();
       const sandbox = page.getByRole('button', { name: /^Sandbox/ });
       await sandbox.click();
@@ -137,6 +159,11 @@ try {
       await page.getByRole('button', { name: 'Queries', exact: true }).click();
       const entailment = page.getByRole('button', { name: 'Edit QAExample CE', exact: true });
       await entailment.and(page.getByTitle(/Polynomial time.*Inferred by the propagator/)).waitFor();
+      await page.evaluate(() => { location.hash = 'op/lang_fc984e2f/CE'; });
+      await proof.getByText('Proof premises', { exact: true }).waitFor();
+      await proof.getByText('Proof premises', { exact: true }).click();
+      await proof.getByRole('link', { name: 'Consistency in QAExample' }).waitFor();
+      await screenshot('sandbox-proof');
       const review = page.getByRole('button', { name: 'Review', exact: true });
       await review.click();
       const proposal = page.getByRole('dialog', { name: 'Review Contribution' });
@@ -194,6 +221,12 @@ try {
 
     await page.getByRole('link', { name: 'About', exact: true }).click();
     await page.getByRole('heading', { name: 'Cite the Zoo' }).waitFor();
+    await page.getByText(/1,110 size and tractability certificates/).waitFor();
+    const figure = await page.getByRole('link', { name: 'AAAI figure' }).getAttribute('href');
+    assert.ok(figure);
+    const figureResponse = await context.request.get(new URL(figure, origin).href);
+    assert.ok(figureResponse.ok());
+    assert.match(await figureResponse.text(), /\\label\{fig:graph\}/);
     await page.getByRole('button', { name: 'Copy BibTeX' }).click();
     await page.getByText('BibTeX copied.', { exact: true }).waitFor();
     assert.match(await page.evaluate(() => navigator.clipboard.readText()), /@inproceedings\{kahdian2027tractable,/);

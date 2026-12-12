@@ -34,7 +34,7 @@ function decodeMinimalEntities(value: string): string {
     .replace(/&amp;/gi, '&');
 }
 
-function normalizeLanguageNameKey(value: string): string {
+export function normalizeLanguageNameKey(value: string): string {
   let normalized = decodeMinimalEntities(value)
     .trim()
     .replace(/^\\langfam\{([^{}]+)\}\{([^{}]+)\}(?:\{[^{}]*\})?$/i, '$1_$2')

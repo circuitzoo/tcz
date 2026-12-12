@@ -9,9 +9,7 @@ For performance purposes, we split propagation into two engines: a Datalog fact-
 Succinctness and translatability are tracked separately. A polynomial
 translatability fact asserts a polynomial-time compiler and therefore implies
 the corresponding polynomial succinctness fact. The converse is not used.
-Query-by-compiling, including its contrapositives, uses only translatability:
-a query difference can rule out a polynomial-time compiler, but cannot by
-itself rule out polynomial-size target representations.
+Query-by-compiling and its contrapositives require translatability. A query difference rules out a polynomial-time compiler. Translation preserves the interpreted function and its declared counting or enumeration domain. Transformations require their outputs in the original language or fixed member.
 
 % We begin by defining the atomic facts under consideration for proof. Let $A, B, L$ range over languages (and classes of languages), and let $o$ range over queries and transforms. Note that we maintain a quasipolynomial detail for succinctness edges, but no such distinction for queries and transformations.
 % Then the full set of atomic facts are:
@@ -61,7 +59,7 @@ In the rules below, $q$ ranges over queries, $\mathsf{Le}$ denotes a size bound,
 % ; succinctness or tractability claims may be tested \renato{Tested for what? The requirements? This and the next sentence feel too much like implementation details}, but the simplest batch claims simply list the languages for which the claim applies.
 
 
-\Cref{tab:operation-lemmas} gives the full list of operation lemmas. We check each of these lemmas and their contrapositives. These all follow straightforwardly from definitions; see \citet{Darwiche_2002}.
+\Cref{tab:operation-lemmas} gives the operation lemmas and their contrapositives. The lemmas use the Zoo's circuit encodings: input variables can be read in polynomial time, constants and terms can be represented efficiently, and the empty term and the empty clause are allowed. See \citet{Darwiche_2002}.
 \begin{table}[t]
 \centering
 \scriptsize

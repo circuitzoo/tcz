@@ -428,10 +428,10 @@ ${theoremStyle}
 \\newcommand{\\ANDBC}{$\\wedge$BC}
 \\newcommand{\\ORC}{$\\vee$C}
 \\newcommand{\\ORBC}{$\\vee$BC}
-\\newcommand{\\compilespoly}[2]{#1 compiles to #2 with polynomial blowup}
-\\newcommand{\\compilesquasi}[2]{#1 compiles to #2 with quasipolynomial blowup}
-\\newcommand{\\nocompilespoly}[2]{#1 does not compile to #2 with polynomial blowup}
-\\newcommand{\\nocompilesquasi}[2]{#1 does not compile to #2 with quasipolynomial blowup}
+\\newcommand{\\compilespoly}[2]{#1 has a polynomial size bound in #2}
+\\newcommand{\\compilesquasi}[2]{#1 has a quasipolynomial size bound in #2}
+\\newcommand{\\nocompilespoly}[2]{#1 has no polynomial size bound in #2}
+\\newcommand{\\nocompilesquasi}[2]{#1 has no quasipolynomial size bound in #2}
 \\newcommand{\\supportspoly}[2]{#1 supports #2 in polynomial time}
 \\newcommand{\\supportsquasi}[2]{#1 supports #2 in quasipolynomial time}
 \\newcommand{\\nosupportspoly}[2]{#2 is not supported by #1 in polynomial time}

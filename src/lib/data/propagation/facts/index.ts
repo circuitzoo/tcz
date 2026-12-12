@@ -50,7 +50,7 @@ export interface FactContext {
   operations: OperationCatalog;
   authored: FactMetadataStore;
   oldProofs: FactMetadataStore;
-  batchSources: Map<string, number>;
+  batchSources: Map<string, number[]>;
 }
 
 export interface FactTables {

@@ -5,6 +5,7 @@
   import LatexExportButton from './LatexExportButton.svelte';
   import RichTextEditor from './RichTextEditor.svelte';
   import AssumptionPicker from './AssumptionPicker.svelte';
+  import ProofPremises from './ProofPremises.svelte';
   import type { 
     GraphData, 
     FilteredGraphData, 
@@ -95,7 +96,8 @@
         selectedOperationCell?.support.complexity
       );
       draftOperationAssumption = selectedOperationCell?.support.assumption ?? '';
-      draftOperationDescription = selectedOperationCell?.support.description ?? '';
+      const support = selectedOperationCell?.support;
+      draftOperationDescription = support?.proof && support.proof.rule !== 'authored' ? '' : support?.description ?? '';
     }
   });
 
@@ -240,16 +242,17 @@
           </div>
         </div>
 
-        {#if !sandboxMode && selectedOperationCell.support.complexity !== 'unknown-to-us'}
+        {#if selectedOperationCell.support.complexity !== 'unknown-to-us' && (!sandboxMode || !sandboxEdited)}
           <p class="mb-2 text-sm text-slate-600">
             {selectedOperationCell.support.derived ? 'Inferred by the propagator' : selectedOperationCell.support.batchId ? 'Instantiated from a recorded batch claim' : 'Explicitly recorded'}
           </p>
         {/if}
 
-        {#if selectedOperationCell.support.description && !sandboxMode}
+        {#if selectedOperationCell.support.description && (!sandboxMode || selectedOperationCell.support.derived || selectedOperationCell.support.batchId)}
           <div class="description-section">
             <MathText 
               text={selectedOperationCell.support.description} 
+              {graphData}
               className="operation-description-text"
               wrapMode="hyphenate"
               lang="en"
@@ -257,6 +260,7 @@
             />
           </div>
         {/if}
+        <ProofPremises proof={selectedOperationCell.support.proof} {graphData} />
 
         {#if sandboxMode}
           <div class="operation-editor">

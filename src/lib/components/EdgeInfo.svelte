@@ -11,6 +11,7 @@
   import DynamicLegend from './DynamicLegend.svelte';
   import ReferenceList from './ReferenceList.svelte';
   import LatexExportButton from './LatexExportButton.svelte';
+  import ProofPremises from './ProofPremises.svelte';
   
   let {
     selectedEdge,
@@ -340,6 +341,19 @@
         </div>
         
         <div class="space-y-4">
+{#snippet translationDetail(translation: ReturnType<typeof translatorFor>)}
+  <details class="translation-detail">
+    <summary>Polynomial-time translation · {translation?.status === 'poly' ? 'established' : translation?.status === 'no-poly' ? 'ruled out' : 'open'}{translation?.assumption ? ' under an assumption' : ''}</summary>
+    {#if translation?.assumption}
+      <MathText text={formatAssumptionForMathText(translation.assumption)} />
+    {/if}
+    {#if translation?.description}
+      <MathText text={translation.description} {graphData} onCitationClick={handleCitationClick} />
+    {/if}
+    <ProofPremises proof={translation?.proof} {graphData} />
+  </details>
+{/snippet}
+
 {#snippet directionBlock(fromName: string, toName: string, relation: DirectedSuccinctnessRelation, editable = false)}
             {@const translation = originalEdge && translatorFor(graphData, editable ? originalEdge.source : originalEdge.target, editable ? originalEdge.target : originalEdge.source)}
             <div class="direction-block">
@@ -424,14 +438,21 @@
                   {relation.derived ? 'Inferred by the propagator' : relation.noPolyDescription?.derived || relation.quasiDescription?.derived ? 'Includes an inferred claim' : 'Explicitly recorded'}
                 </p>
               {/if}
-              {#if relation.description && !(sandboxMode && editable)}
+              {#if relation.description && (!(sandboxMode && editable) || relation.derived || relation.noPolyDescription?.derived || relation.quasiDescription?.derived)}
                 <MathText
                   text={relation.description}
+                  {graphData}
                   className="edge-description-text"
                   wrapMode="hyphenate"
                   lang="en"
                   onCitationClick={handleCitationClick}
                 />
+              {/if}
+              {#if relation.noPolyDescription || relation.quasiDescription}
+                <ProofPremises proof={relation.noPolyDescription?.proof} {graphData} />
+                <ProofPremises proof={relation.quasiDescription?.proof} {graphData} />
+              {:else}
+                <ProofPremises proof={relation.proof} {graphData} />
               {/if}
               {#if sandboxMode && editable}
                 <div class="edge-editor">
@@ -486,17 +507,7 @@
                   {/if}
                 </div>
               {/if}
-              {#if !(sandboxMode && editable)}
-                <details class="translation-detail">
-                  <summary>Polynomial-time translation · {translation?.status === 'poly' ? 'established' : translation?.status === 'no-poly' ? 'ruled out' : 'open'}{translation?.assumption ? ' under an assumption' : ''}</summary>
-                  {#if translation?.assumption}
-                    <MathText text={formatAssumptionForMathText(translation.assumption)} />
-                  {/if}
-                  {#if translation?.description}
-                    <MathText text={translation.description} onCitationClick={handleCitationClick} />
-                  {/if}
-                </details>
-              {/if}
+              {@render translationDetail(translation)}
             </div>
           {/snippet}
 
@@ -629,6 +640,7 @@
 
           {#if originalEdge && !originalEdge.forward}
             {@render unknownDirectionBlock(selectedEdge.sourceName, selectedEdge.targetName)}
+            {@render translationDetail(translatorFor(graphData, originalEdge.source, originalEdge.target))}
           {/if}
 
           {#if originalEdge?.forward}
@@ -637,6 +649,9 @@
           
           {#if originalEdge?.backward}
             {@render directionBlock(selectedEdge.targetName, selectedEdge.sourceName, originalEdge.backward, false)}
+          {:else if originalEdge && translatorFor(graphData, originalEdge.target, originalEdge.source)}
+            <p class="claim-provenance">{selectedEdge.targetName} → {selectedEdge.sourceName}</p>
+            {@render translationDetail(translatorFor(graphData, originalEdge.target, originalEdge.source))}
           {/if}
         </div>
         

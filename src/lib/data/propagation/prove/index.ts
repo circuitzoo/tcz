@@ -33,8 +33,6 @@ import {
   hasFact,
   isQueryCode,
   opAtom,
-  opAssertsNoPoly,
-  opGuaranteesPoly,
   resolveBatchLanguageRef,
   selectorForBatch
 } from '../facts/index.js';
@@ -163,7 +161,7 @@ function proof(rule: PropagationProof['rule'], context: FactContext, premises: A
 function available(certified: CertifiedMap, atom: Atom, policy: ProofPolicy): CertifiedFact | undefined {
   const fact = certified.get(atomKey(atom));
   if (!fact) return undefined;
-  if (policy.phase === 'clean' && fact.phase !== 'clean') return undefined;
+  if (policy.phase === 'clean' && (fact.phase !== 'clean' || fact.assumption)) return undefined;
   if (!policy.allowedOrigins.has(fact.origin)) return undefined;
   return fact;
 }
@@ -187,7 +185,7 @@ function validateOldProof(
   policy: ProofPolicy
 ): Omit<CertifiedFact, 'atom' | 'phase'> | null {
   const metadata = context.oldProofs.get(atomKey(atom));
-  if (!metadata?.proof) return null;
+  if (!metadata?.proof || metadata.proof.rule === 'batch') return null;
   if (!policy.allowedOrigins.has(metadata.origin)) return null;
   if (policy.phase === 'clean' && metadata.assumption) return null;
   const premises: Atom[] = [];
@@ -212,7 +210,7 @@ function validProofRule(context: FactContext, atom: Atom, oldProof: PropagationP
     case 'authored':
       return premises.length === 0 && context.authored.has(atomKey(atom));
     case 'batch':
-      return validBatchProof(context, atom, premises);
+      return false;
     case 'positive-path':
       return validPositivePath(atom, premises);
     case 'translation-path':
@@ -241,25 +239,10 @@ function validProofRule(context: FactContext, atom: Atom, oldProof: PropagationP
   }
 }
 
-function validBatchProof(context: FactContext, atom: Atom, premises: Atom[]): boolean {
-  if (atom.kind === 'batchApplies') return premises.length === 0;
-  if (atom.kind !== 'supportsP' && atom.kind !== 'notSupportsP') return false;
-  const batchIndex = context.batchSources.get(atomKey(atom));
-  if (batchIndex === undefined || premises.length !== 1) return false;
-  const batch = context.batches[batchIndex];
-  const premise = premises[0];
-  const expectedKind = opGuaranteesPoly(batch?.status) ? 'supportsP' : opAssertsNoPoly(batch?.status) ? 'notSupportsP' : null;
-  return expectedKind === atom.kind
-    && batch?.op === atom.op
-    && premise.kind === 'batchApplies'
-    && premise.batch === batchIndex
-    && premise.language === atom.language;
-}
-
 function positiveStep(atom: Atom, level: 'leP' | 'leQ' | 'transP', source: number): number | null {
   if (atom.kind !== 'leP' && atom.kind !== 'leQ' && atom.kind !== 'transP') return null;
   if (atom.source !== source) return null;
-  if (level === 'leP' && atom.kind !== 'leP') return null;
+  if (level === 'leP' && atom.kind === 'leQ') return null;
   if (level === 'transP' && atom.kind !== 'transP') return null;
   return atom.target;
 }
@@ -280,12 +263,12 @@ function validPositivePath(atom: Atom, premises: Atom[]): boolean {
 }
 
 function validNegativeObstruction(atom: Atom, premises: Atom[]): boolean {
-  if (atom.kind !== 'notLeP' && atom.kind !== 'notLeQ') return false;
+  if (atom.kind !== 'notLeP' && atom.kind !== 'notLeQ' && atom.kind !== 'notTransP') return false;
   const obstructionIndex = premises.findIndex((premise) => premise.kind === atom.kind);
   if (obstructionIndex < 0) return false;
   const obstruction = premises[obstructionIndex];
   if (obstruction.kind !== atom.kind) return false;
-  const level = atom.kind === 'notLeP' ? 'leP' : 'leQ';
+  const level = obstructionLevel(atom.kind);
   const left = premises.slice(0, obstructionIndex);
   const right = premises.slice(obstructionIndex + 1);
   return pathConnects(left, obstruction.source, atom.source, level)
@@ -303,8 +286,8 @@ function validQueryTransfer(context: FactContext, atom: Atom, premises: Atom[]):
   if (leaf.kind !== atom.kind) return false;
   const path = premises.filter((_, index) => index !== leafIndex);
   return atom.kind === 'supportsP'
-    ? pathConnects(path, atom.language, leaf.language, 'leP')
-    : pathConnects(path, leaf.language, atom.language, 'leP');
+    ? pathConnects(path, atom.language, leaf.language, 'transP')
+    : pathConnects(path, leaf.language, atom.language, 'transP');
 }
 
 function validQuerySeparation(context: FactContext, atom: Atom, premises: Atom[]): boolean {
@@ -414,11 +397,11 @@ function runTier(
       const origin = getOrigin(tables, atom);
       if (origin === 'batch' && !policy.allowedOrigins.has('batch')) continue;
       const oldProof = validateOldProof(context, atom, certified, policy);
-      const found = oldProof ?? (origin === 'batch'
-        ? proveBatchFact(context, atom, certified, policy)
-        : proveDerivedFact(context, tables, atom, certified, policy));
-      if (!found) continue;
-      certified.set(key, { ...found, atom, origin: oldProof?.origin ?? origin, phase: policy.phase });
+      const batchProof = origin === 'batch' ? proveBatchFact(context, atom, certified, policy) : null;
+      const mayUseDerivedProof = origin !== 'batch' || policy.allowedOrigins.has('derived');
+      const found = oldProof ?? batchProof ?? (mayUseDerivedProof ? proveDerivedFact(context, atom, certified, policy) : null);
+      if (!found || (policy.phase === 'clean' && found.assumption)) continue;
+      certified.set(key, { ...found, atom, origin: oldProof?.origin ?? (batchProof ? 'batch' : 'derived'), phase: policy.phase });
       changed = true;
     }
   }
@@ -439,26 +422,25 @@ function proveBatchFact(
       refs: selectorProof.refs,
       assumption: selectorProof.assumption,
       description: `The selector for batch claim ${batch.id} applies to ${languageRefForId(context.languageIds[atom.language])}. ${selectorProof.description ?? ''}`.trim(),
-      proof: proof('batch', context, []),
+      proof: proof('batch', context, selectorProof.premises),
       batchId: batch.id
     };
   }
 
   if (atom.kind !== 'supportsP' && atom.kind !== 'notSupportsP') return null;
-  const batchIndex = context.batchSources.get(atomKey(atom));
-  if (batchIndex === undefined) return null;
-  const batch = context.batches[batchIndex];
-  const applies = batchAtom(batchIndex, atom.language);
-  const appliesProof = available(certified, applies, policy);
-  if (!batch || !appliesProof) return null;
-
-  return {
-    refs: mergeRefs(batch.refs, appliesProof.refs),
-    assumption: mergeAssumptions(batch.assumption, appliesProof.assumption),
-    description: expandBatchTemplate(batch.descriptionTemplate, context.data.languages[atom.language]),
-    proof: proof('batch', context, [applies]),
-    batchId: batch.id
-  };
+  for (const batchIndex of context.batchSources.get(atomKey(atom)) ?? []) {
+    const batch = context.batches[batchIndex];
+    const appliesProof = available(certified, batchAtom(batchIndex, atom.language), policy);
+    if (!appliesProof?.proof || (policy.phase === 'clean' && batch.assumption)) continue;
+    return {
+      refs: mergeRefs(batch.refs, appliesProof.refs),
+      assumption: mergeAssumptions(batch.assumption, appliesProof.assumption),
+      description: expandBatchTemplate(batch.descriptionTemplate, context.data.languages[atom.language]),
+      proof: { rule: 'batch', premises: appliesProof.proof.premises },
+      batchId: batch.id
+    };
+  }
+  return null;
 }
 
 function proveSelector(
@@ -467,17 +449,18 @@ function proveSelector(
   language: number,
   certified: CertifiedMap,
   policy: ProofPolicy
-): Pick<FactMetadata, 'refs' | 'assumption' | 'description'> | null {
+): (Pick<FactMetadata, 'refs' | 'assumption' | 'description'> & { premises: Atom[] }) | null {
   switch (selector.kind) {
     case 'list':
       return selector.languageIds.includes(context.languageIds[language])
-        ? { refs: [], description: `${languageRefForId(context.languageIds[language])} is listed explicitly.` }
+        ? { refs: [], premises: [], description: `${languageRefForId(context.languageIds[language])} is listed explicitly.` }
         : null;
     case 'allOf': {
       const proofs = selector.selectors.map((child) => proveSelector(context, child, language, certified, policy));
       if (proofs.some((proof) => !proof)) return null;
       return {
         refs: mergeRefs(...proofs.map((proof) => proof?.refs)),
+        premises: proofs.flatMap((proof) => proof?.premises ?? []),
         assumption: mergeAssumptions(...proofs.map((proof) => proof?.assumption)),
         description: proofs.map((proof) => proof?.description).filter(Boolean).join(' ')
       };
@@ -494,27 +477,26 @@ function proveSelector(
       const target = resolveBatchLanguageRef(context, language, selector.target);
       if (source === undefined || target === undefined) return null;
       if (source === target && (selector.polarity ?? 'positive') === 'positive') {
-        return { refs: [], description: 'Reflexive polynomial compilation is immediate.' };
+        return { refs: [], premises: [], description: 'The size relation is reflexive.' };
       }
       const atom = (selector.polarity ?? 'positive') === 'negative'
         ? edgeAtom(selector.level === 'poly' ? 'notLeP' : 'notLeQ', source, target)
         : edgeAtom(selector.level === 'poly' ? 'leP' : 'leQ', source, target);
       const proof = available(certified, atom, policy);
-      return proof ? { refs: proof.refs, assumption: proof.assumption, description: proof.description } : null;
+      return proof ? { refs: proof.refs, assumption: proof.assumption, description: proof.description, premises: [atom] } : null;
     }
     case 'operation': {
       const targetLanguage = resolveBatchLanguageRef(context, language, selector.language);
       if (targetLanguage === undefined) return null;
       const atom = opAtom((selector.polarity ?? 'positive') === 'positive' ? 'supportsP' : 'notSupportsP', targetLanguage, selector.op);
       const proof = available(certified, atom, policy);
-      return proof ? { refs: proof.refs, assumption: proof.assumption, description: proof.description } : null;
+      return proof ? { refs: proof.refs, assumption: proof.assumption, description: proof.description, premises: [atom] } : null;
     }
   }
 }
 
 function proveDerivedFact(
   context: FactContext,
-  tables: FactTables,
   atom: Atom,
   certified: CertifiedMap,
   policy: ProofPolicy
@@ -527,7 +509,7 @@ function proveDerivedFact(
     case 'transP':
       return provePositiveEdge(context, atom.source, atom.target, 'transP', certified, policy);
     case 'notLeP':
-      return proveNoPolyEdge(context, tables, atom.source, atom.target, certified, policy);
+      return proveNoPolyEdge(context, atom.source, atom.target, certified, policy);
     case 'notLeQ':
       return proveNegativeObstruction(context, atom.source, atom.target, 'notLeQ', certified, policy);
     case 'notTransP':
@@ -563,7 +545,6 @@ function provePositiveEdge(
 
 function proveNoPolyEdge(
   context: FactContext,
-  tables: FactTables,
   source: number,
   target: number,
   certified: CertifiedMap,
@@ -578,19 +559,22 @@ function proveNoPolyEdge(
       proof: proof('no-quasi-implies-no-poly', context, [edgeAtom('notLeQ', source, target)])
     };
   }
-  return proveNegativeObstruction(context, source, target, 'notLeP', certified, policy)
-    ?? proveQuerySeparation(context, source, target, certified, policy);
+  return proveNegativeObstruction(context, source, target, 'notLeP', certified, policy);
+}
+
+function obstructionLevel(kind: 'notLeP' | 'notLeQ' | 'notTransP'): 'leP' | 'leQ' | 'transP' {
+  return kind === 'notLeP' ? 'leP' : kind === 'notLeQ' ? 'leQ' : 'transP';
 }
 
 function proveNegativeObstruction(
   context: FactContext,
   source: number,
   target: number,
-  obstructionKind: 'notLeP' | 'notLeQ',
+  obstructionKind: 'notLeP' | 'notLeQ' | 'notTransP',
   certified: CertifiedMap,
   policy: ProofPolicy
 ): Omit<CertifiedFact, 'atom' | 'origin' | 'phase'> | null {
-  const positiveLevel = obstructionKind === 'notLeP' ? 'leP' : 'leQ';
+  const positiveLevel = obstructionLevel(obstructionKind);
   const left = bfsDistances(context, source, positiveLevel, 'backward', certified, policy);
   const right = bfsDistances(context, target, positiveLevel, 'forward', certified, policy);
   let best: { c: number; d: number; score: number } | null = null;
@@ -613,9 +597,11 @@ function proveNegativeObstruction(
   const premiseAtoms = [...leftPath, obstruction, ...rightPath];
   const metadata = certifiedMetadata(certified, premiseAtoms);
   const targetAtom = edgeAtom(obstructionKind, source, target);
-  const assumed = `${languageRefForId(context.languageIds[source])} compiled to ${languageRefForId(context.languageIds[target])} ${
-    positiveLevel === 'leP' ? 'with polynomial blowup' : 'with quasipolynomial blowup'
-  }`;
+  const from = languageRefForId(context.languageIds[source]);
+  const to = languageRefForId(context.languageIds[target]);
+  const assumed = positiveLevel === 'transP'
+    ? `${from} could be translated to ${to} in polynomial time`
+    : `${from} could be represented in ${to} with ${positiveLevel === 'leP' ? 'polynomial' : 'quasipolynomial'} size`;
   return {
     refs: metadata.refs,
     assumption: metadata.assumption,
@@ -639,7 +625,7 @@ function proveQuerySeparation(
     return {
       refs: metadata.refs,
       assumption: metadata.assumption,
-      description: `${atomLabel(context, positive)}, but ${atomLabel(context, negative)}. A polynomial-time translation would let ${languageRefForId(context.languageIds[source])} answer ${operationMacro(query)} in polynomial time, a contradiction. Therefore ${atomLabel(context, edgeAtom('notTransP', source, target))}.`,
+      description: `${atomLabel(context, positive)}, but ${atomLabel(context, negative)}. A polynomial-time translation would let ${languageRefForId(context.languageIds[source])} answer $${operationMacro(query)}$ in polynomial time, a contradiction. Therefore ${atomLabel(context, edgeAtom('notTransP', source, target))}.`,
       proof: proof('translation-separation', context, [positive, negative])
     };
   }
@@ -663,7 +649,8 @@ function proveNoTranslation(
       proof: proof('translation-lower-from-succinctness', context, [sizeLower])
     };
   }
-  return proveQuerySeparation(context, source, target, certified, policy);
+  return proveQuerySeparation(context, source, target, certified, policy)
+    ?? proveNegativeObstruction(context, source, target, 'notTransP', certified, policy);
 }
 
 function proveSupport(
@@ -733,7 +720,7 @@ function proveLemmaForward(
     return {
       refs: mergeRefs(metadata.refs, lemma.refs),
       assumption: metadata.assumption,
-      description: `${antecedents.map((atom) => atomLabel(context, atom)).join('. ')}. Since ${lemma.description}${formatCitations(lemma.refs)}, ${supportPhrase(context, language, op)}.`,
+      description: `${antecedents.map((atom) => atomLabel(context, atom)).join('. ')}.\n\n${lemma.description}${formatCitations(lemma.refs)}`,
       proof: proof('lemma-forward', context, antecedents)
     };
   }
@@ -759,7 +746,7 @@ function proveLemmaContrapositive(
     return {
       refs: mergeRefs(metadata.refs, lemma.refs),
       assumption: metadata.assumption,
-      description: `${lemma.description}${formatCitations(lemma.refs)}. However, ${atomLabel(context, consequent)}.${others.length > 0 ? ` Also, ${others.map((atom) => atomLabel(context, atom)).join('. ')}.` : ''} Therefore ${noSupportPhrase(context, language, op)}.`,
+      description: `${lemma.description}${formatCitations(lemma.refs)}\n\nHowever, ${atomLabel(context, consequent)}.${others.length > 0 ? ` Also, ${others.map((atom) => atomLabel(context, atom)).join('. ')}.` : ''} Therefore this operation cannot run in polynomial time.`,
       proof: proof('lemma-contrapositive', context, [consequent, ...others])
     };
   }
@@ -776,8 +763,8 @@ function edgeAtomsForStep(
   const atoms = level === 'transP'
     ? [edgeAtom('transP', source, target)]
     : level === 'leP'
-    ? [edgeAtom('leP', source, target)]
-    : [edgeAtom('leP', source, target), edgeAtom('leQ', source, target)];
+    ? [edgeAtom('leP', source, target), edgeAtom('transP', source, target)]
+    : [edgeAtom('leP', source, target), edgeAtom('leQ', source, target), edgeAtom('transP', source, target)];
   return atoms.filter((atom) => available(certified, atom, policy));
 }
 
@@ -959,10 +946,10 @@ export function serializeCertifiedFacts(
           noPolyDescription: descriptionComponent(notLeP, Boolean(leQ.assumption)),
           quasiDescription: descriptionComponent(leQ, Boolean(notLeP.assumption)),
           description: [
-            'First, we show no polynomial compilation exists.',
+            'Polynomial size lower bound.',
             notLeP.description,
             '',
-            'Now, we show a quasipolynomial compilation exists.',
+            'Quasipolynomial size upper bound.',
             leQ.description
           ].filter((part) => part !== undefined).join('\n')
         };
@@ -1171,7 +1158,7 @@ export function serializeCandidateFacts(
       }
       const atom = hasSupport ? supports : notSupports;
       const origin = getOrigin(tables, atom);
-      const batchIndex = context.batchSources.get(atomKey(atom));
+      const batchIndex = context.batchSources.get(atomKey(atom))?.[0];
       const batch = batchIndex === undefined ? undefined : context.batches[batchIndex];
       const metadata = reusableMetadata(context, atom);
       map[op] = {
@@ -1230,10 +1217,10 @@ function combinedSplitRelationMetadata(
 ): Pick<FactMetadata, 'refs' | 'assumption' | 'description'> | undefined {
   if (!noPolyMetadata && !quasiMetadata) return undefined;
   const description = [
-    'First, we show no polynomial compilation exists.',
+    'Polynomial size lower bound.',
     noPolyMetadata?.description,
     '',
-    'Now, we show a quasipolynomial compilation exists.',
+    'Quasipolynomial size upper bound.',
     quasiMetadata?.description
   ].filter((part) => part !== undefined).join('\n');
   return {

@@ -4,6 +4,8 @@
 	import translationsTex from '../../../docs/zoo-translatability-table.tex?url';
 	import queriesTex from '../../../docs/zoo-queries-table.tex?url';
 	import transformationsTex from '../../../docs/zoo-transformations-table.tex?url';
+	import paperGraphTex from '../../../docs/camera-ready/main-succinctness-graph.tex?url';
+	import { initialGraphData } from '$lib/data/index.js';
 	import MathText from '$lib/components/MathText.svelte';
 	import { getGlobalRefNumber, getReferences } from '$lib/data/references.js';
 
@@ -19,6 +21,9 @@
 		}
 	}
 
+	const definitions = (initialGraphData.definitions ?? []).filter((definition) =>
+		['representation-language', 'succinctness-between-languages', 'succinctness-between-classes', 'tractability-of-an-operation'].includes(definition.id)
+	);
 	const aboutReferences = getReferences('Fargier_2013', 'kahdian2027tractable');
 </script>
 
@@ -59,8 +64,9 @@
 		<section>
 			<h2>Coverage</h2>
 			<p>The Zoo lists {stats.languages} language entries and {stats.claimUnits.toLocaleString('en-US')} claim units across succinctness, queries, and transformations. Of those, {stats.closedClaims.toLocaleString('en-US')} are established and {stats.openClaims} are open. The propagator inferred {stats.inferredClaimUnits.toLocaleString('en-US')} of the established units ({stats.propagatedPercentage}%), with a further {stats.batchClaimUnits} instances of recorded batch claims.</p>
-			<p>Polynomial-time translation is tracked separately. The Zoo has evidence for {stats.translations.closedClaims} of {stats.translations.claimUnits} directed translation entries.</p>
-			<ul class="publication-tables" aria-label="Download LaTeX tables">
+			<p>The propagator produced {stats.generatedCertificates.toLocaleString('en-US')} size and tractability certificates. Polynomial-time translation has {stats.translations.closedClaims} closed and {stats.translations.openClaims} open entries, with {stats.translations.generatedCertificates} generated certificates.</p>
+			<ul class="publication-tables" aria-label="Download LaTeX publication material">
+				<li><a href={paperGraphTex} download="main-succinctness-graph.tex">AAAI figure</a></li>
 				<li><a href={succinctnessTex} download="zoo-succinctness-table.tex">Succinctness</a></li>
 				<li><a href={translationsTex} download="zoo-translatability-table.tex">Translatability</a></li>
 				<li><a href={queriesTex} download="zoo-queries-table.tex">Queries</a></li>
@@ -69,44 +75,11 @@
 		</section>
 
 		<section>
-			<h2>Central Concepts</h2>
-			<MathText
-				as="p"
-				text={`We give informal descriptions of some central concepts, leaving formal definitions to the literature (see, e.g., \\citet{Fargier_2013,kahdian2027tractable}).`}
-			/>
-
-			<MathText
-				as="p"
-				text={`\\textbf{Representation Language}: A representation language is a method of expressing Boolean functions, such as a truth table or a class of Boolean circuits. Slightly more formally, a representation language is a pair $(R,I)$ where $R$ is a set of strings (over some fixed alphabet) and $I$ is an \\emph{interpretation function} that maps each $r\\in R$ to the Boolean function that $r$ \\emph{represents}. The \\emph{size} of a representation $r\\in R$ is its length (number of symbols) denoted $|r|$.`}
-			/>
-
-			<MathText
-				as="p"
-				text={`\\textbf{Succinctness}: Let $A$ and $B$ be representation languages. We say $a\\in A$ and $b\\in B$ are \\emph{equivalent} if they represent the same function. We say $A$ is \\emph{at least as succinct as} $B$, denoted $A\\le B$, if for every $b\\in B$ there is an equivalent and not too much larger $a\\in A$, specifically, $|a|\\le |b|^{O(1)}$.`}
-			/>
-
-			<MathText
-				as="p"
-				text={`\\textbf{Tractability}: We say a query (such as "is $f$ satisfiable?") is \\emph{tractable} for a representation language $A$ if there exists an algorithm which given any $a\\in A$ answers the query in polynomial time (in the input length $|a|$). Similarly, a transformation (such as "negate $f$" or "conjoin $f$ and $g$") is tractable for representation language $A$ if there exists an algorithm which given input representation(s) in $A$ computes a correct output representation in $A$ in polynomial time (in the length of the input).`}
-			/>
-		</section>
-
-		<section>
-			<h2>Some Technical Notes</h2>
-			<MathText
-				as="p"
-				text={`\\textbf{Non-Strings}: For representation languages not directly defined as strings, e.g. circuits or decision diagrams, one may freely take a reasonable encoding of the object into a string, and the theory will be unaffected (since it does not distinguish between polynomial changes in size). Equivalently, one may think of a separate size measure defined directly on such objects (e.g, the number of nodes) which is polynomially related to the length of reasonable encodings.`}
-			/>
-
-			<MathText
-				as="p"
-				text={`\\textbf{Classes of Representation Languages}: We’d like to include representation languages like $OBDD_<$, which contains all OBDDs respecting a specific variable order $<$. However, there are infinitely many different $OBDD_<$ languages, one for every choice of $<$. Therefore we include \\emph{classes of representation languages} in the zoo. For example, $\\{OBDD_<\\}_{orders <}$. We extend the definition of succinctness to classes as follows. We say class $\\mathcal{B}$ is at least as succinct as class $\\mathcal{A}$, denoted $\\mathcal{B}\\le \\mathcal{A}$, if for every $A\\in \\mathcal{A}$ there exists a $B\\in \\mathcal{B}$ such that $B\\le A$. In the special case of singleton classes (classes containing a single representation language), this recovers the behavior of the usual definition of succinctness. For larger classes, it behaves in the intuitive way. For example $OBDD\\le \\{OBDD_<\\}$ but $\\{OBDD_<\\}\\not\\le OBDD$, and $\\{SDNNF_T\\}\\le \\{OBDD_<\\}$ but $\\{OBDD_<\\}\\not\\le\\{SDNNF_T\\}$. Such a definition allows us to consider representation languages and classes of representation languages in a common way. To avoid excessive braces throughout the zoo, we just write $OBDD_<$ to mean the class $\\{OBDD_<\\}$ (and similar for classes involving vtrees).`}
-			/>
-
-			<MathText
-				as="p"
-				text={`\\textbf{Quasipolynomial Succinctness}: Actually, we further distinguish between polynomial and quasipolynomial size since some central languages are known to support quasipolynomial compilations, whereas others have exponential separations. See the succinctness table for notation. Recall that functions with \\emph{polynomial} growth are in $n^{O(1)}$ whereas functions with \\emph{quasipolynomial} growth are in $n^{\\log^{O(1)} n}$.`}
-			/>
+			<h2>Central concepts</h2>
+			{#each definitions as definition}
+				<h3>{definition.title}</h3>
+				<MathText as="p" text={definition.statement} />
+			{/each}
 		</section>
 
 		<section class="references-section">

@@ -18,6 +18,7 @@ export type LatexExport = {
 
 export type LatexExportOptions = {
   nodePositions?: Record<string, NodePosition>;
+  fixedGraphLayout?: boolean;
 };
 
 const POSITIVE_COMPILATION_STATUSES = new Set([
@@ -48,7 +49,7 @@ const OPERATION_MACROS: Record<string, string> = {
 const GRAPH_TIPS: Record<string, string> = {
   poly: 'Stealth',
   'no-poly-unknown-quasi': 'Bar',
-  'no-poly-quasi': 'Bar',
+  'no-poly-quasi': 'Bar[sep=1pt]Stealth[open]',
   'unknown-poly-quasi': 'Stealth[open]',
   'unknown-both': 'Square[open]',
   unknown: 'Square[open]',
@@ -199,8 +200,10 @@ function sharedCellStyles(): string {
     '\\providecommand{\\TCZCellNoPolyQuasi}{\\ensuremath{\\not\\leq_p\\;\\leq_q}}',
     '\\providecommand{\\TCZCellNoPolyQuasiConditional}{\\ensuremath{\\not\\leq_p^{\\ast}\\;\\leq_q}}',
     '\\providecommand{\\TCZCellUnknownPolyQuasi}{\\ensuremath{\\leq_p^{?}\\;\\leq_q}}',
+    '\\providecommand{\\TCZCellUnknownPolyQuasiConditional}{\\ensuremath{\\leq_p^{?}\\;\\leq_q^{\\ast}}}',
     '\\providecommand{\\TCZCellUnknownBoth}{\\ensuremath{?}}',
     '\\providecommand{\\TCZCellNoQuasi}{\\ensuremath{\\not\\leq_q}}',
+    '\\providecommand{\\TCZCellNoQuasiConditional}{\\ensuremath{\\not\\leq_q^{\\ast}}}',
     '\\providecommand{\\TCZCellPolyCollapsed}{\\ensuremath{\\leq}}',
     '\\providecommand{\\TCZCellPolyCollapsedConditional}{\\ensuremath{\\leq^{\\ast}}}',
     '\\providecommand{\\TCZCellNotPolyCollapsed}{\\ensuremath{\\not\\leq}}',
@@ -214,7 +217,9 @@ function sharedCellStyles(): string {
   ].join('\n');
 }
 
-function relationCell(status: string, conditional: boolean, collapsed: boolean): string {
+function relationCell(relation: DirectedSuccinctnessRelation | null, collapsed: boolean): string {
+  const status = relation?.status ?? 'unknown-both';
+  const conditional = Boolean(relation?.assumption);
   if (collapsed) {
     if (status === 'poly') return conditional ? '\\TCZCellPolyCollapsedConditional' : '\\TCZCellPolyCollapsed';
     if (status === 'not-poly') return conditional ? '\\TCZCellNotPolyCollapsedConditional' : '\\TCZCellNotPolyCollapsed';
@@ -227,12 +232,21 @@ function relationCell(status: string, conditional: boolean, collapsed: boolean):
       return '\\TCZCellPoly' + suffix;
     case 'no-poly-unknown-quasi':
       return '\\TCZCellNoPolyUnknownQuasi' + suffix;
-    case 'no-poly-quasi':
-      return '\\TCZCellNoPolyQuasi' + suffix;
+    case 'no-poly-quasi': {
+      const lower = relation?.noPolyDescription;
+      const upper = relation?.quasiDescription;
+      const conditionalLower = lower && 'assumption' in lower ? Boolean(lower.assumption) : conditional;
+      const conditionalUpper = upper && 'assumption' in upper && Boolean(upper.assumption);
+      if (conditionalUpper) {
+        const negative = conditionalLower ? '\\not\\leq_p^{\\ast}' : '\\not\\leq_p';
+        return '\\ensuremath{' + negative + '\\;\\leq_q^{\\ast}}';
+      }
+      return conditionalLower ? '\\TCZCellNoPolyQuasiConditional' : '\\TCZCellNoPolyQuasi';
+    }
     case 'unknown-poly-quasi':
-      return '\\TCZCellUnknownPolyQuasi';
+      return '\\TCZCellUnknownPolyQuasi' + suffix;
     case 'no-quasi':
-      return '\\TCZCellNoQuasi';
+      return '\\TCZCellNoQuasi' + suffix;
     default:
       return '\\TCZCellUnknownBoth';
   }
@@ -264,11 +278,11 @@ function arrowSpec(sourceStatus: string | null, targetStatus: string | null): st
   return '';
 }
 
-function graphStyles(): string {
+function graphStyles(fixedLayout: boolean): string {
   return [
     '\\tikzset{',
-    '  tcz export node/.style={ellipse, draw=black!35, fill=white, minimum width=10mm, minimum height=7.5mm, inner xsep=3.5pt, inner ysep=2pt, align=center, font=\\small\\bfseries},',
-    '  tcz export edge/.style={draw=black!55, line width=.55pt}',
+    `  tcz export node/.style={${fixedLayout ? '' : 'ellipse, '}draw=black!35, fill=white, minimum width=10mm, minimum height=7.5mm, inner xsep=3.5pt, inner ysep=2pt, align=center, font=${fixedLayout ? '\\Large' : '\\small'}\\bfseries},`,
+    `  tcz export edge/.style={draw=black!${fixedLayout ? '68, line width=.8pt' : '55, line width=.55pt'}}`,
     '}'
   ].join('\n');
 }
@@ -360,7 +374,7 @@ export function renderGraphLatex(
     ].join('\n');
   }
   const positions = graphPositions(data, languages, options.nodePositions);
-  const exportCoordinates = graphExportCoordinates(languages, positions);
+  const exportCoordinates = options.fixedGraphLayout ? positions : graphExportCoordinates(languages, positions);
   const nodeNames = new Map(languages.map((language, index) => [language.id, 'tczn' + (index + 1)]));
   const visibleEdges = 'visibleEdgeIds' in data ? data.visibleEdgeIds : null;
   const visibleIds = new Set(languages.map((language) => language.id));
@@ -379,17 +393,28 @@ export function renderGraphLatex(
       const backwardStatus = backwardVisible ? edge.bToA : null;
       const arrows = arrowSpec(backwardStatus, forwardStatus);
       if (!arrows) return [];
-      return ['\\draw[tcz export edge, ' + arrows + '] (' + nodeNames.get(edge.nodeA) + ') -- (' + nodeNames.get(edge.nodeB) + ');'];
+      const marks = [
+        [backwardStatus, edge.backward, '.14'],
+        [forwardStatus, edge.forward, '.86']
+      ] as const;
+      const annotations = marks.flatMap(([status, relation, pos]) =>
+        status && (relation?.assumption || relation?.quasiDescription?.assumption)
+          ? [` node[pos=${pos},sloped,above,inner sep=0pt] {$\\ast$}`] : []
+      ).join('');
+      return ['\\draw[tcz export edge, ' + arrows + '] (' + nodeNames.get(edge.nodeA) + ') --' + annotations + ' (' + nodeNames.get(edge.nodeB) + ');'];
     });
 
   return [
     importInstructions('graph', 'tcz-graph'),
-    '% Filters and browser node positions guide the export; closely stacked nodes are separated for legibility.',
+    options.fixedGraphLayout ? '% The paper selects directions and positions; arrow types come from the current database.'
+      : '% Filters and browser node positions guide the export; closely stacked nodes are separated for legibility.',
     languageMacros(),
-    graphStyles(),
+    graphStyles(Boolean(options.fixedGraphLayout)),
     '\\begin{tikzpicture}',
     ...nodeLines,
+    ...(options.fixedGraphLayout ? ['\\begin{scope}[on background layer]'] : []),
     ...edgeLines,
+    ...(options.fixedGraphLayout ? ['\\end{scope}'] : []),
     '\\end{tikzpicture}'
   ].join('\n');
 }
@@ -414,7 +439,7 @@ function renderRelationTable(data: GraphData | FilteredGraphData, translations: 
         } : undefined);
       }
       const relation = relationAt(data, columnLanguage.id, rowLanguage.id);
-      return relationCell(relation?.status ?? 'unknown-both', Boolean(relation?.assumption), collapsed);
+      return relationCell(relation, collapsed);
     });
     return latexLanguage(rowLanguage.name) + ' & ' + cells.join(' & ') + ' \\\\';
   });
