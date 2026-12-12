@@ -195,7 +195,7 @@ try {
       await proposal.getByRole('alert').getByText(/GitHub rejected the submission \(403\)/).waitFor();
       assert.equal(await proposal.getByLabel('Summary and sources').inputValue(), 'A local regression test.');
       await submit.click();
-      await proposal.getByRole('status').getByText(/Sent to GitHub/).waitFor();
+      await proposal.getByRole('status').getByText(/will open a pull request after validation/).waitFor();
       assert.equal(requests.length, 2);
       assert.deepEqual(requests[0], requests[1]);
       const { event_type, client_payload } = requests[1];

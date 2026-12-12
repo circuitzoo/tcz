@@ -32,7 +32,7 @@ jobs:
       - name: Run automated regression tests
         run: |
           npm test
-          node scripts/contribution-issue-test.mjs
+          node scripts/contribution-import-test.mjs
 
       - name: Check generated publication material
         run: |

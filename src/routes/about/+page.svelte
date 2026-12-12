@@ -58,7 +58,7 @@
 			<h2>How results enter the Zoo</h2>
 			<p>Maintainers explicitly record claims and their sources. The propagator derives additional entries from those claims, using rules such as transitivity of succinctness. Stripes mark entries inferred by the propagator. Many inferred entries already appear in the literature.</p>
 			<p>The paper identifies and justifies its original mathematical contributions. The Zoo uses stripes to show how an entry was obtained. The bibliography and proof panels give its sources.</p>
-			<p>Use Sandbox to try hypothetical claims and inspect their consequences. Select Review, then Contribute to have the Zoo bot open a public GitHub issue. Maintainers verify the mathematics and citations. The propagator supplies additional inferences and consistency checks.</p>
+			<p>Use Sandbox to try hypothetical claims and inspect their consequences. Select Review, then Contribute to have the Zoo validate your edits and open a GitHub pull request. Maintainers verify the mathematics and citations. The propagator supplies additional inferences and consistency checks.</p>
 		</section>
 
 		<section>
