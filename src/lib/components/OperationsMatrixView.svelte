@@ -425,11 +425,7 @@
 
   function updateCellSize() {
     if (!matrixScrollEl || !tableEl) return;
-    const numCols = operationCodes.length + 1; // +1 for header
-    const numRows = visibleLanguages.length + 1; // +1 for header
-    const result = measureCellSize(matrixScrollEl, tableEl, numCols, numRows, {
-      heightMode: 'uniform'
-    });
+    const result = measureCellSize(matrixScrollEl, tableEl);
     if (result) {
       cellSize = result;
       measured = true;
@@ -512,6 +508,7 @@
       style:--cell-width="{cellSize.width}px"
       style:--cell-height="{cellSize.height}px"
       style:--header-width="{cellSize.headerWidth}px"
+      style:--table-width="{cellSize.headerWidth + cellSize.width * operationCodes.length}px"
       class:measured
     >
       <thead>
@@ -653,10 +650,10 @@
   }
 
   .matrix-table {
-    width: auto;
+    width: max-content;
     border-collapse: separate;
     border-spacing: 0;
-    table-layout: fixed;
+    table-layout: auto;
     font-size: 0.75rem;
   }
 
@@ -666,15 +663,9 @@
     box-sizing: border-box;
   }
 
-  .matrix-table:not(.measured) {
-    table-layout: auto;
-  }
-
-  .matrix-table:not(.measured) th,
-  .matrix-table:not(.measured) td {
-    width: auto;
-    min-width: auto;
-    max-width: none;
+  .matrix-table.measured {
+    width: var(--table-width);
+    table-layout: fixed;
   }
 
   .matrix-table.measured td,
@@ -987,15 +978,4 @@
     z-index: 2;
   }
 
-  @media (max-width: 1024px) {
-    .matrix-table {
-      min-width: 400px;
-    }
-
-    .row-header,
-    .col-header,
-    .corner-cell {
-      width: 80px;
-    }
-  }
 </style>

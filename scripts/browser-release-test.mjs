@@ -11,6 +11,37 @@ const server = process.env.TCZ_TEST_URL ? null : spawn(process.execPath,
   { stdio: 'inherit' });
 const reportDir = process.env.TCZ_TEST_SCREENSHOTS;
 const dispatchUrl = 'https://api.github.com/repos/circuitzoo/tcz/dispatches';
+
+async function checkMobileLanguageColumn(page, viewport, view) {
+  const region = page.locator('.visual-panel .matrix-scroll:visible');
+  const table = region.locator('.matrix-table.measured');
+  await table.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+
+  const settleLayout = () => page.evaluate(() => new Promise((resolve) => {
+    let frames = 4;
+    const frame = () => --frames ? requestAnimationFrame(frame) : resolve();
+    requestAnimationFrame(frame);
+  }));
+  const languageWidth = () => table.locator('.row-header').first().evaluate((cell) => cell.getBoundingClientRect().width);
+  await settleLayout();
+  const initialWidth = await languageWidth();
+
+  // Mobile browser controls change the viewport height as the user scrolls.
+  for (const scrollDown of [true, false, true, false]) {
+    await page.setViewportSize({ ...viewport, height: viewport.height - (scrollDown ? 68 : 0) });
+    await region.evaluate((element, down) => { element.scrollTop = down ? element.scrollHeight : 0; }, scrollDown);
+    await settleLayout();
+    const { scrollTop, clientWidth } = await region.evaluate((element) => ({
+      scrollTop: element.scrollTop, clientWidth: element.clientWidth
+    }));
+    const width = await languageWidth();
+    assert.equal(scrollTop > 0, scrollDown, view + ' matrix should scroll in both directions');
+    assert.equal(width, initialWidth, view + ' language column should stay the same width');
+    assert.ok(width <= clientWidth / 2, view + ' must leave room for operation columns');
+  }
+}
+
 let browser;
 try {
   for (let attempt = 0; server && attempt < 60; attempt += 1) {
@@ -59,6 +90,7 @@ try {
       await cell.waitFor();
       await cell.focus();
       await cell.press('Enter');
+      if (viewport.width === 390 && view !== 'Succinctness') await checkMobileLanguageColumn(page, viewport, view);
       await screenshot(view.toLowerCase());
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), viewport.width);
       if (viewport.width === 1440) {
