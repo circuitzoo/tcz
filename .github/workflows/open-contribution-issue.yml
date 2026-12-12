@@ -1,0 +1,26 @@
+name: Open Sandbox Contribution Issue
+
+on:
+  repository_dispatch:
+    types: [data-contribution]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  open-issue:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Open issue for maintainer review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node .github/scripts/format-contribution-issue.mjs "$GITHUB_EVENT_PATH" "$RUNNER_TEMP/contribution.md"
+          gh issue create --repo "$GITHUB_REPOSITORY" --title 'Zoo data contribution' --body-file "$RUNNER_TEMP/contribution.md"

@@ -7,8 +7,10 @@ if (issue.pull_request || !Number.isSafeInteger(issue.number) || issue.number < 
 }
 
 const login = issue.user?.login;
-if (typeof login !== 'string' || !/^[a-z0-9][a-z0-9-]{0,38}$/i.test(login)) {
-  throw new Error('The issue must have a GitHub user as its author.');
+const sandboxBotIssue = login === 'github-actions[bot]' && issue.user.type === 'Bot' &&
+  issue.body?.startsWith('Submitted through the Tractable Circuit Zoo sandbox.\n');
+if (!sandboxBotIssue && (typeof login !== 'string' || !/^[a-z0-9][a-z0-9-]{0,38}$/i.test(login))) {
+  throw new Error('The issue must have a GitHub user or the Zoo contribution workflow as its author.');
 }
 
 const blocks = [...(issue.body ?? '').matchAll(/^```json[ \t]*\r?\n([\s\S]*?)^\x60\x60\x60[ \t]*(?:\r?\n|$)/gm)];
@@ -20,7 +22,11 @@ if (!Array.isArray(sandbox?.edits) || sandbox.edits.length === 0) {
 
 writeFileSync(outputPath, JSON.stringify({
   submissionId: 'issue-' + issue.number,
-  contributor: {
+  contributor: sandboxBotIssue ? {
+    name: 'Tractable Circuit Zoo Sandbox',
+    email: 'actions@github.com',
+    note: 'Submitted in issue #' + issue.number
+  } : {
     name: login,
     email: login + '@users.noreply.github.com',
     github: login,

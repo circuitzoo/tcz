@@ -10,6 +10,7 @@ const server = process.env.TCZ_TEST_URL ? null : spawn(process.execPath,
   ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort'],
   { stdio: 'inherit' });
 const reportDir = process.env.TCZ_TEST_SCREENSHOTS;
+const dispatchUrl = 'https://api.github.com/repos/circuitzoo/tcz/dispatches';
 let browser;
 try {
   for (let attempt = 0; server && attempt < 60; attempt += 1) {
@@ -27,7 +28,9 @@ try {
     page.setDefaultTimeout(15000);
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+    page.on('console', (message) => {
+      if (message.type() === 'error' && message.location().url !== dispatchUrl) errors.push(message.text());
+    });
     page.on('requestfailed', (request) => {
       if (request.url().startsWith(origin) && request.failure()?.errorText !== 'net::ERR_ABORTED') {
         errors.push(request.url() + ' ' + request.failure()?.errorText);
@@ -106,17 +109,42 @@ try {
       await review.click();
       const proposal = page.getByRole('dialog', { name: 'Review Contribution' });
       await proposal.waitFor();
-      await proposal.getByRole('button', { name: 'Copy contribution' }).click();
-      await proposal.getByRole('button', { name: 'Copied' }).waitFor();
-      const body = await proposal.getByLabel('Contribution text').inputValue();
-      assert.match(body, /QAExample/);
-      assert.match(body, /"operationCode": "CO"/);
-      assert.match(body, /"operationCode": "CD"/);
-      assert.match(await proposal.getByRole('link', { name: 'Open GitHub issue' }).getAttribute('href'), /^https:\/\/github\.com\/circuitzoo\/tcz\/issues\/new/);
+      const requests = [];
+      await page.route(dispatchUrl, async (route) => {
+        const request = route.request();
+        const headers = {
+          'access-control-allow-origin': '*',
+          'access-control-allow-methods': 'POST',
+          'access-control-allow-headers': 'authorization, content-type, x-github-api-version'
+        };
+        if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+        assert.equal(request.method(), 'POST');
+        assert.ok(/^Bearer \S+$/.test(request.headers().authorization ?? ''), 'Dispatch is authenticated');
+        requests.push(request.postDataJSON());
+        await route.fulfill({ status: requests.length === 1 ? 403 : 204, headers });
+      });
+      const submit = proposal.getByRole('button', { name: 'Contribute', exact: true });
+      await submit.click();
+      await proposal.getByRole('alert').getByText(/Enter your name/).waitFor();
+      assert.equal(requests.length, 0);
+      await proposal.getByLabel('Name', { exact: true }).fill('Browser QA');
+      await proposal.getByLabel('GitHub handle (optional)', { exact: true }).fill('@browser-qa');
+      await proposal.getByLabel('Summary and sources').fill('A local regression test.');
       await proposal.getByText('Show 3 draft changes', { exact: true }).click();
       await proposal.getByRole('button', { name: /^Remove draft change:/ }).last().click();
-      assert.doesNotMatch(await proposal.getByLabel('Contribution text').inputValue(), /"operationCode": "CD"/);
-      await proposal.getByRole('button', { name: 'Copy contribution', exact: true }).waitFor();
+      await submit.click();
+      await proposal.getByRole('alert').getByText(/GitHub rejected the submission \(403\)/).waitFor();
+      assert.equal(await proposal.getByLabel('Summary and sources').inputValue(), 'A local regression test.');
+      await submit.click();
+      await proposal.getByRole('status').getByText(/Sent to GitHub/).waitFor();
+      assert.equal(requests.length, 2);
+      assert.deepEqual(requests[0], requests[1]);
+      const { event_type, client_payload } = requests[1];
+      assert.equal(event_type, 'data-contribution');
+      assert.deepEqual(client_payload.contributor, { name: 'Browser QA', github: 'browser-qa', note: 'A local regression test.' });
+      assert.equal(client_payload.sandbox.edits.length, 2);
+      assert.ok(client_payload.sandbox.edits.some((edit) => edit.name === 'QAExample'));
+      assert.deepEqual(client_payload.sandbox.edits.filter((edit) => edit.operationCode).map((edit) => edit.operationCode), ['CO']);
       await screenshot('contribution');
       await proposal.getByRole('button', { name: 'Close', exact: true }).click();
       await entailment.and(page.getByTitle(/Unknown/)).waitFor();
@@ -132,7 +160,7 @@ try {
       await sandbox.click();
     }
 
-    await page.getByRole('link', { name: /About/ }).click();
+    await page.getByRole('link', { name: 'About', exact: true }).click();
     await page.getByRole('heading', { name: 'Cite the Zoo' }).waitFor();
     await page.getByRole('button', { name: 'Copy BibTeX' }).click();
     await page.getByText('BibTeX copied.', { exact: true }).waitFor();
