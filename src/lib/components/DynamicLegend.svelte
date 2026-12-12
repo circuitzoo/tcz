@@ -78,7 +78,7 @@
       {
         arrow: 'square',
         filled: true,
-        description: 'A does not compile to B with polynomial size increase.',
+        description: 'Polynomial size in B is ruled out for representations from A.',
         status: 'not-poly'
       }
     ],
@@ -96,7 +96,7 @@
       {
         arrow: 'tee',
         filled: true,
-        description: 'A has equivalent representations in B of quasipolynomial size.',
+        description: 'A has equivalent representations in B of quasipolynomial size. Polynomial size is ruled out.',
         status: 'no-poly-quasi'
       }
     ],

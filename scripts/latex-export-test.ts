@@ -107,6 +107,27 @@ quasiData.complexities = {
 const quasiLatex = renderSuccinctnessTableLatex(quasiData);
 assert.match(quasiLatex, /\\TCZCellPoly/);
 
+const splitAssumptions = structuredClone(initialGraphData);
+splitAssumptions.adjacencyMatrix.matrix[0][1] = {
+  status: 'no-poly-quasi', assumption: 'H', refs: [],
+  noPolyDescription: { description: '', refs: [], assumption: null },
+  quasiDescription: { description: '', refs: [], assumption: 'H' }
+};
+assert.ok(renderSuccinctnessTableLatex(splitAssumptions).includes('\\ensuremath{\\not\\leq_p\\;\\leq_q^{\\ast}}'));
+
+const cameraDir = path.join(process.cwd(), 'docs', 'camera-ready');
+const cameraGraph = fs.readFileSync(path.join(cameraDir, 'main-succinctness-graph.tex'), 'utf8');
+assert.match(cameraGraph, /\\label\{fig:graph\}/);
+assert.equal((cameraGraph.match(/\\node\[tcz export node\]/g) ?? []).length, 29);
+assert.match(cameraGraph, /\{Stealth\}-\{Bar\}\] \(tczn20\) -- \(tczn22\)/);
+assert.match(cameraGraph, /\{Bar\[sep=1pt\]Stealth\[open\]\}/);
+const cameraTables = ['queries', 'transformations', 'succinctness', 'translatability'].map((name) => {
+  const content = fs.readFileSync(path.join(cameraDir, 'appendix-' + name + '.tex'), 'utf8');
+  assert.ok(content.includes('\\label{tab:' + name + '}'));
+  assert.equal((content.match(/^\\lang(?:ref|fam)\{.+ & /gm) ?? []).length, 30);
+  return content;
+});
+
 const tempRoot = path.join(process.cwd(), 'tmp');
 fs.mkdirSync(tempRoot, { recursive: true });
 const tempDir = fs.mkdtempSync(path.join(tempRoot, 'latex-export-test-'));
@@ -115,13 +136,15 @@ try {
   const documentSource = [
     '\\documentclass{article}',
     '\\usepackage{amsmath,amssymb,graphicx,tikz}',
-    '\\usetikzlibrary{arrows.meta,shapes.geometric}',
+    '\\usetikzlibrary{arrows.meta,shapes.geometric,backgrounds}',
     '\\begin{document}',
     graph.content,
     succinctness.content,
     translations,
     queries.content,
     transformations.content,
+    cameraGraph,
+    ...cameraTables,
     '\\end{document}'
   ].join('\n');
   const sourcePath = path.join(tempDir, 'exports.tex');

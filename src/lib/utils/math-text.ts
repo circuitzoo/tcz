@@ -17,8 +17,8 @@ const TEXTTT_PATTERN = /\\texttt\{([^}]+)\}/g;
 const ENTITY_COMMAND_PATTERN = /\\langref\{(?:[^{}]|\{[^{}]*\})+\}(?:\{[^{}]*\})?|\\langfam\{(?:[^{}]|\{[^{}]*\})+\}\{(?:[^{}]|\{[^{}]*\})+\}(?:\{(?:[^{}]|\{[^{}]*\})*\})?|\\(?:compilespoly|compilesquasi|nocompilespoly|nocompilesquasi)\{(?:[^{}]|\{[^{}]*\})+\}\{(?:[^{}]|\{[^{}]*\})+\}|\\(?:supportspoly|supportsquasi|nosupportspoly|nosupportsquasi)\{(?:[^{}]|\{[^{}]*\})+\}\{\\[A-Za-z]+\}/g;
 
 export interface EntityRefResolver {
-  edgeRefs?: (sourceId: string, targetId: string) => string[];
-  edgeAssumption?: (sourceId: string, targetId: string) => string | undefined;
+  edgeRefs?: (sourceId: string, targetId: string, command: string) => string[];
+  edgeAssumption?: (sourceId: string, targetId: string, command: string) => string | undefined;
   operationLabel?: (operationMacro: string) => string;
   operationCode?: (operationMacro: string) => string | undefined;
   operationRefs?: (languageId: string, operationMacro: string) => string[];
@@ -132,7 +132,8 @@ function renderFragment(content: string, displayMode: boolean): string {
   try {
     return katex.renderToString(content, {
       throwOnError: false,
-      displayMode
+      displayMode,
+      macros: OPERATION_MATH_MACROS
     });
   } catch {
     return escapeHtml(content);
@@ -158,6 +159,13 @@ function normalizeBareInlineMath(value: string): string {
 function normalizeBareInlineMathSegment(value: string): string {
   return value.replace(/\bP\s*(?:\\neq|\\ne|\u2260)\s*NP\b/g, '$P \\neq NP$');
 }
+
+const OPERATION_MATH_MACROS = {
+  '\\CO': '\\mathrm{CO}', '\\VA': '\\mathrm{VA}', '\\CE': '\\mathrm{CE}', '\\IM': '\\mathrm{IM}',
+  '\\EQ': '\\mathrm{EQ}', '\\SE': '\\mathrm{SE}', '\\CT': '\\mathrm{CT}', '\\ME': '\\mathrm{ME}',
+  '\\CD': '\\mathrm{CD}', '\\FO': '\\mathrm{FO}', '\\SFO': '\\mathrm{SFO}', '\\NOTC': '\\neg\\mathrm{C}',
+  '\\ANDC': '\\wedge\\mathrm{C}', '\\ANDBC': '\\wedge\\mathrm{BC}', '\\ORC': '\\vee\\mathrm{C}', '\\ORBC': '\\vee\\mathrm{BC}'
+};
 
 export function renderMathText(input?: string | null): MathRenderResult {
   const text = normalizeBareInlineMath(input ?? '');
@@ -447,16 +455,6 @@ export function renderEntityLinks(
     return { id: normalizedRef, name: normalizedRef, resolved: false };
   };
 
-  function relationBlowupPhrase(command: string): string {
-    if (command === 'compilespoly' || command === 'nocompilespoly') return 'with polynomial blowup';
-    return 'with quasipolynomial blowup';
-  }
-
-  function relationVerbPhrase(command: string): string {
-    if (command === 'compilespoly' || command === 'compilesquasi') return 'compiles to';
-    return 'does not compile to';
-  }
-
   function renderAssumptionHtml(assumption: string | undefined): string {
     if (!assumption) return '';
     const rendered = renderMathText(formatAssumptionForMathText(assumption));
@@ -466,7 +464,9 @@ export function renderEntityLinks(
   function relationLabelHtml(command: string, srcName: string, tgtName: string, assumption?: string): string {
     const source = renderNameHtml(srcName);
     const target = renderNameHtml(tgtName);
-    return `${source} ${relationVerbPhrase(command)} ${target} ${relationBlowupPhrase(command)}${renderAssumptionHtml(assumption)}`;
+    const verb = command.startsWith('no') ? 'has no' : 'has a';
+    const bound = command.endsWith('quasi') ? 'quasipolynomial' : 'polynomial';
+    return `${source} ${verb} ${bound} size bound in ${target}${renderAssumptionHtml(assumption)}`;
   }
 
   function operationTimePhrase(command: string): string {
@@ -487,7 +487,7 @@ export function renderEntityLinks(
     const src = resolveLang(srcRef);
     const tgt = resolveLang(tgtRef);
     const assumption = src.resolved && tgt.resolved
-      ? entityRefResolver?.edgeAssumption?.(src.id, tgt.id)
+      ? entityRefResolver?.edgeAssumption?.(src.id, tgt.id, command)
       : undefined;
     const labelHtml = relationLabelHtml(command, src.name, tgt.name, assumption);
     if (!src.resolved || !tgt.resolved || !src.id.startsWith('lang_') || !tgt.id.startsWith('lang_')) {
@@ -495,7 +495,7 @@ export function renderEntityLinks(
     }
     const safeSrc = escapeHtml(src.id);
     const safeTgt = escapeHtml(tgt.id);
-    const citation = entityCitationSuffix(entityRefResolver?.edgeRefs?.(src.id, tgt.id), fullText, offset, match.length);
+    const citation = entityCitationSuffix(entityRefResolver?.edgeRefs?.(src.id, tgt.id, command), fullText, offset, match.length);
     return `<a class="entity-link edge-link" href="/#edge/${safeSrc}/${safeTgt}" data-entity-type="edge" data-source-id="${safeSrc}" data-target-id="${safeTgt}">${labelHtml}</a>${citation}`;
   });
 

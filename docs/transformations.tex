@@ -38,10 +38,10 @@
 \newcommand{\ANDBC}{$\wedge$BC}
 \newcommand{\ORC}{$\vee$C}
 \newcommand{\ORBC}{$\vee$BC}
-\newcommand{\compilespoly}[2]{#1 compiles to #2 with polynomial blowup}
-\newcommand{\compilesquasi}[2]{#1 compiles to #2 with quasipolynomial blowup}
-\newcommand{\nocompilespoly}[2]{#1 does not compile to #2 with polynomial blowup}
-\newcommand{\nocompilesquasi}[2]{#1 does not compile to #2 with quasipolynomial blowup}
+\newcommand{\compilespoly}[2]{#1 has a polynomial size bound in #2}
+\newcommand{\compilesquasi}[2]{#1 has a quasipolynomial size bound in #2}
+\newcommand{\nocompilespoly}[2]{#1 has no polynomial size bound in #2}
+\newcommand{\nocompilesquasi}[2]{#1 has no quasipolynomial size bound in #2}
 \newcommand{\supportspoly}[2]{#1 supports #2 in polynomial time}
 \newcommand{\supportsquasi}[2]{#1 supports #2 in quasipolynomial time}
 \newcommand{\nosupportspoly}[2]{#2 is not supported by #1 in polynomial time}
@@ -83,9 +83,7 @@
 \operation{\ANDC}
 \status{\nopolyunknownquasi}
 \begin{description}
-In the language \thislang, every clause has a polynomial-size representation. If \thislang supported $\land$C, then every \langref{CNF} could be compiled into \thislang by conjoining the translated clauses. This contradicts \nocompilespoly{\langref{CNF}}{\thislang} \citep{kahdian2027tractable}.
-
-Alternatively, since \thislang does not support Bounded Conjunction in quasipolynomial time, intractability of Conjunction is immediate. \citep{Darwiche_2002}
+Each clause has polynomial size in \thislang. If unrestricted-arity conjunction ran in polynomial time, applying it once to the list of such representations would give polynomial-size \thislang representations for all \langref{CNF}s, contradicting \nocompilespoly{\langref{CNF}}{\thislang} \citep{kahdian2027tractable}.
 \end{description}
 \end{batchclaim}
 
@@ -94,7 +92,7 @@ Alternatively, since \thislang does not support Bounded Conjunction in quasipoly
 \operation{\ANDC}
 \status{\nopolyunknownquasi}
 \begin{description}
-In the language \thislang, every clause has a polynomial-size representation. If \thislang supported $\land$C, then every \langref{CNF} could be compiled into \thislang by conjoining the translated clauses. This contradicts \nocompilespoly{\langref{CNF}}{\thislang} \citep{kahdian2027tractable}.
+For \langref{DNF}, a clause is a disjunction of singleton terms. For the fixed classes, choose a right-linear vtree or a fixed order, in which clauses have linear-size ordered decision diagrams and therefore polynomial-size representations in the corresponding member. Polynomial-time unrestricted-arity conjunction would give polynomial-size \langref{CNF} representations in that member, contradicting the \langref{CNF} size lower bound, which holds even for the unrestricted target \citep{kahdian2027tractable}.
 \end{description}
 \end{batchclaim}
 
@@ -143,11 +141,29 @@ Note that \citet[Theorem 9]{Bova_2016} proves the lower bound without explicitly
 \end{batchclaim}
 
 \begin{batchclaim}
-\selector{\isin{\langref{d-DNNF}, \langref{dec-DNNF}, \langref{uFBDD}, \langfam{d-SDNNF}{T}, \langfam{dec-SDNNF}{T}, \langfam{uOBDD}{<}}}
+\selector{\isin{\langref{d-DNNF}, \langref{dec-DNNF}, \langref{uFBDD}}}
 \operation{\SFO}
 \status{\nopolyunknownquasi}
 \begin{description}
-If \thislang supported SFO in polynomial time, then given two \thislang circuits $f$ and $g$ we could form the decision $(x \land f) \lor (\neg x \land g)$ with only constant overhead and forget $x$, yielding $f \lor g$. This would give polynomial-time Bounded Disjunction for \thislang, contradicting the lower bound of \citet{Vinall-Smeeth_2024}. \citep{kahdian2027tractable}
+The two Sauerhoff witness functions have polynomial-size ordered decision diagrams, possibly in different orders, and their disjunction requires superpolynomial size in \langref{d-DNNF}. A decision on a fresh variable $x$ between the two diagrams has polynomial size in \thislang. Forgetting $x$ gives their disjunction, which still requires superpolynomial size since \thislang has a polynomial-size simulation by \langref{d-DNNF} \citep{Bova_2016,kahdian2027tractable}.
+\end{description}
+\end{batchclaim}
+
+\begin{batchclaim}
+\selector{\isin{\langfam{d-SDNNF}{T}, \langfam{uOBDD}{<}}}
+\operation{\SFO}
+\status{\nopolyunknownquasi}
+\begin{description}
+Use the two unambiguous DNF witnesses of \citet[Theorem 5]{Vinall-Smeeth_2024}. Fix an order with a fresh selector $x$ first; for vtrees, use the corresponding right-linear vtree. Both DNFs have polynomial-size unambiguous ordered branching programs in the remaining order, hence polynomial-size representations in the selected member of \thislang. Adding the leading $x$ decision preserves that member. Forgetting it yields the disjunction, whose \langref{d-SDNNF} size is superpolynomial \citep{kahdian2027tractable}.
+\end{description}
+\end{batchclaim}
+
+\begin{batchclaim}
+\selector{\isin{\langfam{dec-SDNNF}{T}}}
+\operation{\SFO}
+\status{\nopolyunknownquasi}
+\begin{description}
+Take a finite vtree that splits the selector $x$ from a balanced subtree on the two pairs $(x_1,x_2)$ and $(x_3,x_4)$, and extend it to an infinite vtree. A decision at $x$ can select $x_1\lor x_2$ or $x_3\lor x_4$ in this member. Its projection is the four-way disjunction. The function does not split as a conjunction across the pairs, and no decision on one of its variables can separate that leaf from all three other variables. Conditioning away unused variables cannot help, since conditioning preserves the member. Thus the projected function has no representation in this member \citep{kahdian2027tractable}.
 \end{description}
 \end{batchclaim}
 
@@ -156,7 +172,7 @@ If \thislang supported SFO in polynomial time, then given two \thislang circuits
 \operation{\NOTC}
 \status{\nopolyunknownquasi}
 \begin{description}
-\citet[Lemma 5]{Bova_2014} gives 2-\langref{DNF} formulas $D$ whose negations require \langref{DNNF} size $2^{\Omega(\operatorname{size}(D))}$. If \thislang supported Negation in quasipolynomial time, then \compilesquasi{\langref{DNF}}{\thislang} and \compilesquasi{\thislang}{\langref{DNNF}} would yield quasipolynomial-size \langref{DNNF} formulas for those negations, contradicting the lower bound.
+\citet[Lemma 5]{Bova_2014} gives 2-\langref{DNF} formulas $D$ whose negations require \langref{DNNF} size $2^{\Omega(\operatorname{size}(D))}$. If \thislang supported Negation in polynomial time, the two polynomial-size simulations in the selector would give polynomial-size \langref{DNNF} representations of those negations, contradicting the lower bound.
 \end{description}
 \end{batchclaim}
 
@@ -165,9 +181,7 @@ If \thislang supported SFO in polynomial time, then given two \thislang circuits
 \operation{\ORC}
 \status{\nopolyunknownquasi}
 \begin{description}
-In the language \thislang, every term has a polynomial-size representation. If \thislang supported $\lor$C, then every \langref{DNF} could be compiled into \thislang by disjoining the translated terms. This contradicts \nocompilespoly{\langref{DNF}}{\thislang} \citep{kahdian2027tractable}.
-
-Alternatively, since \thislang does not support Bounded Disjunction in quasipolynomial time, intractability of Disjunction is immediate. \citep{Darwiche_2002}
+Each term has polynomial size in \thislang. If unrestricted-arity disjunction ran in polynomial time, applying it once to the list of such representations would give polynomial-size \thislang representations for all \langref{DNF}s, contradicting \nocompilespoly{\langref{DNF}}{\thislang} \citep{kahdian2027tractable}.
 \end{description}
 \end{batchclaim}
 
@@ -176,17 +190,17 @@ Alternatively, since \thislang does not support Bounded Disjunction in quasipoly
 \operation{\ORC}
 \status{\nopolyunknownquasi}
 \begin{description}
-In the language \thislang, every term has a polynomial-size representation. If \thislang supported $\lor$C, then every \langref{DNF} could be compiled into \thislang by disjoining the translated terms. This contradicts \nocompilespoly{\langref{DNF}}{\thislang} \citep{kahdian2027tractable}. \citep{Darwiche_2002}
+Choose a right-linear vtree or a fixed order, in which terms have linear-size ordered decision diagrams and therefore polynomial-size representations in the corresponding member of \thislang. Polynomial-time unrestricted-arity disjunction would give polynomial-size representations for all \langref{DNF}s in that member, contradicting \nocompilespoly{\langref{DNF}}{\thislang} \citep{kahdian2027tractable}. Here the lower bound already holds for the unrestricted target, or follows from the unconditional fixed-member disjunction witnesses for \langfam{d-SDNNF}{T} and \langfam{uOBDD}{<}.
 \end{description}
 \end{batchclaim}
 
 \begin{batchclaim}
-\selector{\compilespoly{\langref{CNF}}{\thislang}}
+\selector{\isin{\langref{CNF}, \langref{NNF}}}
 \operation{\FO}
 \status{\nopolyunknownquasi}
 \assuming{P \neq NP}
 \begin{description}
-If \thislang supported FO, then the consistency of any \langref{CNF} representation $\Sigma$ could be tested in polynomial time: represent $\Sigma$ in \thislang, compute $\exists\text{Vars}(\Sigma).\Sigma$, and check the resulting constant representation. This would decide \langref{CNF} consistency in polynomial time, implying $\mathrm{P = NP}$ \citep{Darwiche_2002}.
+Every \langref{CNF} is already a \thislang representation. If \thislang supported polynomial-time forgetting, quantify all variables of the input and evaluate the resulting constant function on any assignment. This would decide \langref{CNF} consistency in polynomial time, implying $\mathrm{P = NP}$ \citep{Darwiche_2002}.
 \end{description}
 \end{batchclaim}
 
@@ -195,8 +209,7 @@ If \thislang supported FO, then the consistency of any \langref{CNF} representat
 \operation{\FO}
 \status{\nopolyunknownquasi}
 \begin{description}
-For every \langref{DNF} representation $\Gamma$, \citet{kahdian2027tractable} constructs a polynomial-size \langfam{OBDD}{<}
-representation $B_\Gamma$ over fresh selector variables $V$ such that $\Gamma \equiv \exists V.B_\Gamma$. Moreover, \compilespoly{\langfam{OBDD}{<}}{\thislang}, so $B_\Gamma$ has an equivalent polynomial-size \thislang representation. If \thislang supported FO in polynomial time, forgetting $V$ from this representation would yield a polynomial-size \thislang representation of $\Gamma$. This contradicts \nocompilespoly{\langref{DNF}}{\thislang}.
+Rename the variables of the hard \langref{DNF} family to an infinite set of data variables. Fix one order with an infinite set of fresh selector variables preceding every data variable. For each $\Gamma$ in this family, test a selector for each term in turn and test the selected term in data order. This gives a polynomial-size ordered decision diagram $B_\Gamma$ in the same fixed order with $\Gamma \equiv \exists V.B_\Gamma$ for the selectors $V$ actually used. The relation \compilespoly{\langfam{OBDD}{<}}{\thislang} gives a uniform size bound for this source member in a single target member when the target is parameterized. Polynomial-time forgetting would give polynomial-size representations for the hard family there, contradicting \nocompilespoly{\langref{DNF}}{\thislang} \citep{Darwiche_2002,kahdian2027tractable}.
 \end{description}
 \end{batchclaim}
 
@@ -682,7 +695,7 @@ An \langref{SDD} can be negated in polytime by applying exclusive-or with $\top$
 \operation{\CD}
 \status{\poly}
 \begin{description}
-Conditioning an \langref{SDD} $f$ on a literal $l$ is equivalent to computing $f \land l$. Since any literal is a trivially small \langref{SDD} and \langref{SDD} supports $\land$BC in polytime via Apply, conditioning is polytime \citep{Darwiche_2011}.
+Substitute the assigned constants at the leaves of the \langref{SDD}. Recursively condition both sides of each prime--sub pair and remove pairs whose conditioned prime is inconsistent. The surviving primes are mutually exclusive and exhaustive, since the original primes formed a partition and restriction preserves it. Testing the conditioned primes for consistency and processing each shared subdiagram once takes polynomial time and preserves the vtree \citep{Darwiche_2011}.
 \end{description}
 \end{transformationclaim}
 
@@ -718,7 +731,7 @@ The Apply algorithm combines two \langfam{SDD}{T} representations using any Bool
 \operation{\CD}
 \status{\poly}
 \begin{description}
-Conditioning an \langfam{SDD}{T} representation $f$ on a literal $l$ is equivalent to computing $f \land l$. Since a literal is a trivially small \langfam{SDD}{T} respecting the same fixed vtree, and \langfam{SDD}{T} supports $\land$BC in polytime via Apply, conditioning is polynomial-time as well \citep{Darwiche_2011}.
+Substitute the assignment in every shared prime and sub, and discard each pair with an inconsistent conditioned prime. The remaining primes still partition the compatible assignments. Every pair respects its original split in $T$, so the result belongs to the same member. No recompression is required for \langfam{SDD}{T} \citep{Darwiche_2011}.
 \end{description}
 \end{transformationclaim}
 

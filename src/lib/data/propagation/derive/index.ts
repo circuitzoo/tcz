@@ -13,10 +13,10 @@ export function validateNoContradictions(context: FactContext, tables: FactTable
     for (let j = 0; j < n; j += 1) {
       if (i === j) continue;
       if (tables.leP[i][j] && tables.notLeP[i][j]) {
-        throw new Error(`Contradiction: ${context.languageIds[i]} both compiles and does not compile polynomially to ${context.languageIds[j]}`);
+        throw new Error(`Contradiction: ${context.languageIds[i]} both has and lacks a polynomial size bound in ${context.languageIds[j]}`);
       }
       if ((tables.leQ[i][j] || tables.leP[i][j]) && tables.notLeQ[i][j]) {
-        throw new Error(`Contradiction: ${context.languageIds[i]} both compiles and does not compile quasipolynomially to ${context.languageIds[j]}`);
+        throw new Error(`Contradiction: ${context.languageIds[i]} both has and lacks a quasipolynomial size bound in ${context.languageIds[j]}`);
       }
       if (tables.transP[i][j] && tables.notTransP[i][j]) {
         throw new Error(`Contradiction: ${context.languageIds[i]} both does and does not admit a polynomial-time translation to ${context.languageIds[j]}`);

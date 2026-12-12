@@ -38,10 +38,10 @@
 \newcommand{\ANDBC}{$\wedge$BC}
 \newcommand{\ORC}{$\vee$C}
 \newcommand{\ORBC}{$\vee$BC}
-\newcommand{\compilespoly}[2]{#1 compiles to #2 with polynomial blowup}
-\newcommand{\compilesquasi}[2]{#1 compiles to #2 with quasipolynomial blowup}
-\newcommand{\nocompilespoly}[2]{#1 does not compile to #2 with polynomial blowup}
-\newcommand{\nocompilesquasi}[2]{#1 does not compile to #2 with quasipolynomial blowup}
+\newcommand{\compilespoly}[2]{#1 has a polynomial size bound in #2}
+\newcommand{\compilesquasi}[2]{#1 has a quasipolynomial size bound in #2}
+\newcommand{\nocompilespoly}[2]{#1 has no polynomial size bound in #2}
+\newcommand{\nocompilesquasi}[2]{#1 has no quasipolynomial size bound in #2}
 \newcommand{\supportspoly}[2]{#1 supports #2 in polynomial time}
 \newcommand{\supportsquasi}[2]{#1 supports #2 in quasipolynomial time}
 \newcommand{\nosupportspoly}[2]{#2 is not supported by #1 in polynomial time}
@@ -112,7 +112,7 @@ It is well-known that some \langref{CNF} formulas have exponentially many prime 
 \target{\langref{FBDD}}
 \status{\noquasi}
 \begin{description}
-\citet[Theorem 2]{kahdian2027tractable} proves that the generalized weighted sum function $GWS_n : \{0, 1\}^n \mapsto \{0, 1\}$ has \langref{cSDD} size $O(n^3)$ and \langref{FBDD} size $2^{\Omega(n)}.$
+\citet[Theorem 2 and Appendix E]{kahdian2027tractable} construct $\mathrm{GWS}_n:\{0,1\}^{3n+2}\to\{0,1\}$. The running-sum primes partition the data assignments and their distinct selector-literal subs give compressed \langref{cSDD} size $O(n^3)$. Conditioning the selectors recovers the weighted sum function, which requires \langref{FBDD} size $2^{\Omega(n)}$.
 \end{description}
 \end{succinctnessclaim}
 
@@ -229,7 +229,7 @@ For any fixed vtree $T$, \langfam{d-SDNNF}{T} is exactly the subset of \langfam{
 \target{\langfam{uOBDD}{<}}
 \status{\unknownpolyquasi}
 \begin{description}
-Use the common order for \langfam{SDNNF}{T} obtained by visiting the child with fewer vtree leaves first, breaking ties to the left. The change to the traversal in \citet[Sections 4 and 5]{Bollig_2019} preserves the correspondence between accepting paths and source certificates. Determinism gives exactly one certificate per satisfying assignment, so the same quasipolynomial construction yields an \langfam{uOBDD}{<}.
+For each infinite vtree $T$, \citet[Theorem 1 and Appendix D]{kahdian2027tractable} choose a single compatible light-first order. At stages with $N_k=2^{2^k}$ leaves, they preserve previous orientations and orient new nodes by leaf count. The simulation reads the finite stage vtree included with the input and includes the resulting finite order with its output. With joint input size $S$ it takes $S^{O(\log S)}$ time. Determinism makes the accepting paths unambiguous, yielding \langfam{uOBDD}{<} for that order.
 \end{description}
 \end{succinctnessclaim}
 
@@ -689,7 +689,7 @@ As defined by \citet{Amarilli_2020}, a structured \langref{DNNF} is a triple of 
 \target{\langfam{nOBDD}{<}}
 \status{\unknownpolyquasi}
 \begin{description}
-Use the construction of \citet[Section 4]{Bollig_2019}, visiting the child with fewer vtree leaves first at each split and breaking ties to the left. The resulting leaf order depends only on $T$. A light step halves the number of leaves remaining in the current subtree, so each state records at most $O(\log |T|)$ pending heavy branches. For a circuit of size $s$, the state bound is $s^{O(\log |T|)}$, which is quasipolynomial in the input size with the vtree included. The simulation visits variables in the chosen order.
+For each infinite vtree $T$, \citet[Theorem 1 and Appendix D]{kahdian2027tractable} choose a single compatible light-first order. At stages with $N_k=2^{2^k}$ leaves, they preserve previous orientations and orient new nodes by leaf count. The simulation reads the finite stage vtree included with the input and includes the resulting finite order with its output. The stage construction bounds the number of pending heavy branches by $O(\log N_k)$, so compilation takes $S^{O(\log S)}$ time for joint input size $S$.
 \end{description}
 \end{succinctnessclaim}
 
@@ -797,7 +797,7 @@ Suppose an order $<$ existed so that \langref{OBDD} compiled to \langfam{OBDD}{<
 \target{\langfam{SDNNF}{T}}
 \status{\noquasi}
 \begin{description}
-For any fixed vtree $T$, a simple function can be chosen so that every \langfam{SDNNF}{T} representation is exponentially large, while some \langref{OBDD} represents it in linear size. Therefore \langref{OBDD} cannot compile to \langfam{SDNNF}{T} in quasipolynomial size \citep{kahdian2027tractable}.
+At each finite stage of any fixed infinite vtree $T$, choose a balanced edge partition. Equate linear-size subsets of variables on opposite sides. An interleaved \langref{OBDD} represents this equality in linear size, but the balanced partition requires exponentially many rectangles. The fixed \langfam{SDNNF}{T} therefore has no quasipolynomial size bound for \langref{OBDD} \citep[Theorem 4 and Appendix F]{kahdian2027tractable}.
 \end{description}
 \end{succinctnessclaim}
 
@@ -959,7 +959,7 @@ For any fixed vtree $T$, \langfam{dec-SDNNF}{T} is the subset of \langfam{d-SDNN
 \target{\langref{FBDD}}
 \status{\noquasi}
 \begin{description}
-\citet[Theorem 2]{kahdian2027tractable} proves that the generalized weighted sum function $GWS_n : \{0, 1\}^n \mapsto \{0, 1\}$ has \langfam{cSDD}{T} size $O(n^3)$ and \langref{FBDD} size $2^{\Omega(n)}.$
+\citet[Theorem 2 and Appendix E]{kahdian2027tractable} construct $\mathrm{GWS}_n:\{0,1\}^{3n+2}\to\{0,1\}$ with polynomial-size compressed \langfam{cSDD}{T} representations for a single infinite source vtree $T$. Place the data and selector variables in separate right-linear branches of the root and enumerate the variables so the finite witnesses are compatible. Conditioning the selectors recovers the weighted sum function and forces \langref{FBDD} size $2^{\Omega(n)}$. This one source member suffices to separate the classes.
 \end{description}
 \end{succinctnessclaim}
 

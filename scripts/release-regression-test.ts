@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { initialGraphData } from '../src/lib/data/index.js';
 import { applySandboxEdits, type SandboxEdit } from '../src/lib/data/sandbox-transforms.js';
 import { propagateImplicitRelations } from '../src/lib/data/propagation/index.js';
-import type { DirectedSuccinctnessRelation, GraphData } from '../src/lib/types.js';
+import type { DirectedSuccinctnessRelation, GraphData, KCTranslatabilityMatrix } from '../src/lib/types.js';
 
 const size = (data: GraphData, from: string, to: string) =>
   data.adjacencyMatrix.matrix[data.adjacencyMatrix.indexByLanguage[from]]?.[data.adjacencyMatrix.indexByLanguage[to]];
@@ -119,4 +119,92 @@ withoutConditionalSource.adjacencyMatrix.matrix[0][2] = null;
 const remaining = size(propagateImplicitRelations(withoutConditionalSource), a, b) as DirectedSuccinctnessRelation;
 assert.equal(remaining.status, 'no-poly-unknown-quasi');
 assert.equal(remaining.assumption, undefined);
+
+// A query obstruction is unconditional here, while the only size obstruction is conditional.
+const independentBounds = blank();
+independentBounds.adjacencyMatrix.matrix[2][0] = { status: 'poly', assumption: 'H', refs: [] };
+independentBounds.adjacencyMatrix.matrix[2][3] = { status: 'no-poly-unknown-quasi', refs: [] };
+independentBounds.languages[0].properties.queries = { CO: { complexity: 'no-poly-unknown-quasi', refs: [] } };
+independentBounds.languages[3].properties.queries = { CO: { complexity: 'poly', refs: [] } };
+const separated = propagateImplicitRelations(independentBounds);
+assert.equal(size(separated, a, d)?.assumption, 'H');
+assert.equal(size(separated, a, d)?.proof?.rule, 'negative-obstruction');
+assert.equal(translation(separated, a, d)?.assumption, undefined);
+assert.equal(translation(separated, a, d)?.proof?.rule, 'translation-separation');
+
+// Translation-only facts imply size bounds and translate query results. Translation
+// obstructions can compose even without either a query or a size obstruction.
+const translationsOnly = blank();
+const emptyTranslationMatrix = (): KCTranslatabilityMatrix => ({
+  languageIds: ids,
+  indexByLanguage: baseline.adjacencyMatrix.indexByLanguage,
+  matrix: ids.map(() => ids.map(() => null))
+});
+translationsOnly.translatabilityMatrix = emptyTranslationMatrix();
+const trans = translationsOnly.translatabilityMatrix.matrix;
+trans[0][1] = { status: 'poly', refs: [] };
+trans[1][2] = { status: 'poly', assumption: 'H', refs: [] };
+trans[0][3] = { status: 'no-poly', refs: [] };
+translationsOnly.languages[2].properties.queries = { CT: { complexity: 'poly', refs: [] } };
+// Use SE for negative transfer to avoid CT implying CO at A.
+translationsOnly.languages[0].properties.queries = { SE: { complexity: 'no-poly-unknown-quasi', refs: [] } };
+const translated = propagateImplicitRelations(translationsOnly);
+assert.equal(size(translated, a, b)?.status, 'poly');
+assert.equal(size(translated, a, c)?.assumption, 'H');
+assert.equal(size(translated, b, d), null);
+assert.equal(translation(translated, b, d)?.proof?.rule, 'negative-obstruction');
+assert.equal(translated.languages[0].properties.queries?.CT?.assumption, 'H');
+assert.equal(translated.languages[1].properties.queries?.SE?.complexity, 'no-poly-unknown-quasi');
+assert.equal(translated.languages[2].properties.queries?.SE?.assumption, 'H');
+
+const alternative = blank();
+alternative.translatabilityMatrix = emptyTranslationMatrix();
+alternative.translatabilityMatrix.matrix[0][1] = { status: 'poly', assumption: 'H', refs: [] };
+alternative.translatabilityMatrix.matrix[0][2] = { status: 'poly', refs: [] };
+for (const i of [1, 2]) alternative.languages[i].properties.queries = { CT: { complexity: 'poly', refs: [] } };
+const preferred = propagateImplicitRelations(alternative);
+const preferredCT = preferred.languages[0].properties.queries?.CT;
+assert.equal(preferredCT?.complexity, 'poly');
+assert.equal(preferredCT?.assumption, undefined);
+assert.deepEqual(preferredCT?.proof?.premises[0], { kind: 'transP', sourceId: a, targetId: c });
+
+const old = structuredClone(preferred);
+old.languages[0].properties.queries!.CT = {
+  complexity: 'poly', derived: true, origin: 'derived', refs: [], description: 'Obsolete size-only query proof.',
+  proof: { rule: 'query-transfer', premises: [
+    { kind: 'leP', sourceId: a, targetId: c },
+    { kind: 'supportsP', languageId: c, op: 'CT' }
+  ] }
+};
+const refreshed = propagateImplicitRelations(preferred, { oldProofSource: old });
+assert.deepEqual(refreshed.languages[0].properties.queries?.CT?.proof, preferredCT?.proof);
+assert.doesNotMatch(refreshed.languages[0].properties.queries?.CT?.description ?? '', /Obsolete/);
+
+const batchAlternatives = blank();
+batchAlternatives.adjacencyMatrix.matrix[0][1] = { status: 'poly', assumption: 'H', refs: [] };
+batchAlternatives.adjacencyMatrix.matrix[0][2] = { status: 'poly', refs: [] };
+batchAlternatives.batchClaims = [b, c].map((target, index) => ({
+  id: `batch-option-${index}`, opType: 'transformations', op: 'SFO', status: 'poly', refs: [],
+  claimTemplate: '', descriptionTemplate: `Witness ${index}`,
+  selector: { kind: 'allOf', selectors: [
+    { kind: 'list', languageIds: [a] },
+    { kind: 'edge', source: { kind: 'current' }, target: { kind: 'language', id: target }, level: 'poly' }
+  ] }
+}));
+const batch = propagateImplicitRelations(batchAlternatives).languages[0].properties.transformations?.SFO;
+assert.equal(batch?.assumption, undefined);
+assert.equal(batch?.batchId, 'batch-option-1');
+assert.deepEqual(batch?.proof, { rule: 'batch', premises: [{ kind: 'leP', sourceId: a, targetId: c }] });
+
+const fixed = regenerated.languages.find((language) => language.id === id('d-SDNNF$_T$'))!;
+assert.equal(fixed.properties.queries?.SE?.assumption, undefined);
+assert.equal(fixed.properties.queries?.CT?.assumption, undefined);
+assert.equal(fixed.properties.transformations?.AND_BC?.origin, 'authored');
+assert.deepEqual(fixed.properties.queries?.SE?.proof, {
+  rule: 'lemma-forward', premises: ['CT', 'AND_BC'].map((op) => ({ kind: 'supportsP', languageId: fixed.id, op }))
+});
+assert.equal(fixed.properties.queries?.CT?.proof?.rule, 'query-transfer');
+assert.deepEqual(fixed.properties.queries?.CT?.proof?.premises.at(-1), {
+  kind: 'supportsP', languageId: id('d-DNNF'), op: 'CT'
+});
 console.log('Release propagation and sandbox regressions passed.');

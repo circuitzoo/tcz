@@ -53,7 +53,7 @@ const relationHtml = renderEntityLinks(
   { edgeRefs: () => ['Example_2024'], edgeAssumption: () => 'P \\neq NP' }
 );
 assertIncludes(relationHtml, 'href="/#edge/lang_csdd_t/lang_dsdnnf"', 'relation macro should resolve both languages');
-assertIncludes(relationHtml, 'cSDD<sub>T</sub> compiles to d-SDNNF with polynomial blowup', 'relation macro should render a clean label');
+assertIncludes(relationHtml, 'cSDD<sub>T</sub> has a polynomial size bound in d-SDNNF', 'relation macro should render a size bound');
 assertIncludes(relationHtml, 'assuming <span class="katex"', 'relation macro should render edge assumptions');
 assertIncludes(relationHtml, '\\citep{Example_2024}', 'relation macro should append missing edge citations');
 
@@ -63,7 +63,8 @@ const noQuasiHtml = renderEntityLinks(
   undefined,
   (name) => (name === 'CNF' ? 'lang_cnf' : name === 'DNNF' ? 'lang_dnnf' : undefined)
 );
-assertIncludes(noQuasiHtml, 'CNF does not compile to DNNF with quasipolynomial blowup', 'negative relation macro should render precise text');
+assertIncludes(noQuasiHtml, 'CNF has no quasipolynomial size bound in DNNF', 'negative relation macro should render a size lower bound');
+assert.doesNotMatch(renderMathText('$\\CT, \\ANDBC\\Rightarrow\\SE$').html ?? '', /katex-error|mtext[^>]*>\\(?:CT|ANDBC|SE)/);
 
 const operationHtml = renderEntityLinks(
   renderMathText('\\supportspoly{\\langref{CNF}}{\\VA}').html ?? '',

@@ -34,7 +34,8 @@ already in the literature.
 ## Regenerating publication material
 
 Run `npm ci` with Node 24, then `npm run to-json` to import the semantic
-LaTeX and regenerate the database and certificates. Run
-`npm run generate:latex-exports` for standalone tables and the graph, and
-`npm run stats` for claim coverage. The deployed website builds from the same
-database. `npm run latex:roundtrip` verifies the LaTeX and JSON exchange.
+LaTeX and regenerate the database and certificates. Run `npm run generate:publication`
+to regenerate the standalone exports, claim statistics, and [camera-ready figure
+and tables](docs/camera-ready/). The deployed website uses the same database.
+`npm run latex:roundtrip` verifies the LaTeX and JSON exchange. See the
+[camera-ready audit](docs/camera-ready-audit.md) for manuscript integration.
