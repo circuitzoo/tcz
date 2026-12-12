@@ -27,6 +27,8 @@ jobs:
         run: npm ci
 
       - name: Build site
+        env:
+          VITE_GITHUB_CONTRIBUTION_PAT: ${{ vars.PUBLIC_CONTRIBUTION_PAT }}
         run: npm run build
 
       - name: Restore persistent PR previews

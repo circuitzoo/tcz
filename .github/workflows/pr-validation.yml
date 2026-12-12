@@ -30,7 +30,9 @@ jobs:
         run: npm run check
 
       - name: Run automated regression tests
-        run: npm test
+        run: |
+          npm test
+          node scripts/contribution-issue-test.mjs
 
       - name: Check generated publication material
         run: |
@@ -38,6 +40,8 @@ jobs:
           git diff --exit-code -- docs/
 
       - name: Build the production site
+        env:
+          VITE_GITHUB_CONTRIBUTION_PAT: browser-test-placeholder
         run: npm run build
 
       - name: Install Chromium for browser tests

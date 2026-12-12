@@ -24,8 +24,8 @@ David Kahdian, Oliver Broadrick, Renato L. Geh, and Guy Van den Broeck.
 
 ## Contributing
 
-Try a change in Sandbox and use **Review** to copy the draft into a public
-GitHub issue. Include a justification and references. Maintainers review the
+Try a change in Sandbox, select **Review**, then select **Contribute**. The Zoo
+bot opens a public GitHub issue. Include a justification and references. Maintainers review the
 mathematics and can run **Process Data Contribution** with the issue number to
 prepare a pull request. The propagator supplies additional inferences and
 consistency checks. Striped cells indicate inferred entries, including results

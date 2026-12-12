@@ -33,7 +33,7 @@
   const languageFilters = getAllLanguageFilters();
   const edgeFilters = getAllEdgeFilters();
   const FILTER_STORAGE_KEY = 'kcm_filter_deltas_v2';
-  const contributionIssueUrl = 'https://github.com/circuitzoo/tcz/issues/new?title=Zoo%20data%20contribution';
+  const contributionToken = import.meta.env.VITE_GITHUB_CONTRIBUTION_PAT;
   type SandboxWorkerResponse = { id: number; result: SandboxEvaluationResult };
 
   let selectedNode = $state<KCLanguage | null>(null);
@@ -59,11 +59,11 @@
   let filterPersistenceReady = $state(false);
   let showSandboxSubmitModal = $state(false);
   let sandboxEdits = $state<SandboxEdit[]>([]);
-  const contributionBody = $derived(
-    'Please describe the result and cite its source above this block.\n\n'
-      + '```json\n' + JSON.stringify({ sandbox: { edits: sandboxEdits } }, null, 2) + '\n```'
-  );
-  let contributionCopied = $state(false);
+  let contributorName = $state('');
+  let contributorGithub = $state('');
+  let contributionNote = $state('');
+  let submittingContribution = $state(false);
+  let contributionSubmitted = $state(false);
   let sandboxSubmitError = $state<string | null>(null);
   let isSandboxMode = $state(false);
   let sandboxError = $state<string | null>(null);
@@ -227,22 +227,56 @@
   function openSandboxSubmitModal() {
     if (!isSandboxMode || sandboxEdits.length === 0 || sandboxPending || !sandboxEvaluation?.ok) return;
     sandboxSubmitError = null;
-    contributionCopied = false;
+    contributionSubmitted = false;
     showSandboxSubmitModal = true;
   }
 
   function closeSandboxSubmitModal() {
+    if (submittingContribution) return;
     showSandboxSubmitModal = false;
     sandboxSubmitError = null;
   }
 
-  async function copyContribution() {
+  async function submitContribution() {
+    if (submittingContribution || contributionSubmitted || !sandboxEvaluation?.ok || sandboxPending || !sandboxEdits.length) return;
+    if (!contributionToken) {
+      sandboxSubmitError = 'GitHub submission is unavailable on this build.';
+      return;
+    }
+    const name = contributorName.trim();
+    const github = contributorGithub.trim().replace(/^@/, '');
+    const note = contributionNote.trim();
+    if (!name || (github && !/^[a-z0-9][a-z0-9-]{0,38}$/i.test(github))) {
+      sandboxSubmitError = 'Enter your name and a valid GitHub handle if you include one.';
+      return;
+    }
+
+    sandboxSubmitError = null;
+    submittingContribution = true;
     try {
-      await navigator.clipboard.writeText(contributionBody);
-      contributionCopied = true;
-      sandboxSubmitError = null;
-    } catch {
-      sandboxSubmitError = 'Clipboard access is unavailable. Select and copy the contribution text below.';
+      const response = await fetch('https://api.github.com/repos/circuitzoo/tcz/dispatches', {
+        method: 'POST',
+        headers: {
+          Accept: 'application/vnd.github+json',
+          Authorization: `Bearer ${contributionToken}`,
+          'Content-Type': 'application/json',
+          'X-GitHub-Api-Version': '2022-11-28'
+        },
+        body: JSON.stringify({
+          event_type: 'data-contribution',
+          client_payload: {
+            contributor: { name, ...(github ? { github } : {}), note },
+            sandbox: { edits: sandboxEdits }
+          }
+        })
+      });
+      if (!response.ok) throw new Error(`GitHub rejected the submission (${response.status}). Your draft is saved.`);
+      contributionSubmitted = true;
+      contributionNote = '';
+    } catch (error) {
+      sandboxSubmitError = error instanceof Error ? error.message : 'Could not reach GitHub. Your draft is saved.';
+    } finally {
+      submittingContribution = false;
     }
   }
 
@@ -429,7 +463,6 @@
       showSandboxSubmitModal = false;
     }
     sandboxSubmitError = null;
-    contributionCopied = false;
     clearSelectedCells();
   }
 
@@ -1306,7 +1339,7 @@
       </div>
       <div class="header-controls">
         <a href="/about" class="about-link">
-          About &amp; citation
+          About
         </a>
         {#if isSandboxMode}
           <button type="button" class="sandbox-reset" disabled={sandboxEdits.length === 0} onclick={handleResetSandbox}>
@@ -1724,6 +1757,7 @@
                   type="button"
                   class="draft-change-remove"
                   onclick={() => handleRemoveSandboxEdit(item.index)}
+                  disabled={submittingContribution || contributionSubmitted}
                   aria-label={`Remove draft change: ${item.summary}`}
                   title="Remove this draft change"
                 >
@@ -1734,17 +1768,26 @@
           </ul>
         </details>
 
-        <p>Copy the contribution text and paste it into a new GitHub issue. The issue is public. Include sources and a short explanation for maintainers, who review the mathematics alongside the Zoo’s consistency checks.</p>
-        <label class="field-label" for="sandbox-contribution-body">Contribution text</label>
-        <textarea id="sandbox-contribution-body" class="field-control textarea-control" rows="6" readonly value={contributionBody}></textarea>
+        {#if contributionSubmitted}
+          <p role="status">Sent to GitHub. The bot will create a public issue. Your sandbox draft is saved.</p>
+        {:else}
+          <p>The bot will open a public GitHub issue. Include your sources and a short explanation for the maintainers.</p>
+          <label class="field-label" for="sandbox-contributor-name">Name</label>
+          <input id="sandbox-contributor-name" class="field-control" maxlength="100" bind:value={contributorName} disabled={submittingContribution} />
+          <label class="field-label" for="sandbox-contributor-github">GitHub handle (optional)</label>
+          <input id="sandbox-contributor-github" class="field-control" maxlength="40" bind:value={contributorGithub} disabled={submittingContribution} />
+          <label class="field-label" for="sandbox-contribution-note">Summary and sources (optional)</label>
+          <textarea id="sandbox-contribution-note" class="field-control textarea-control" rows="4" maxlength="4000" bind:value={contributionNote} disabled={submittingContribution}></textarea>
+        {/if}
       </div>
 
       <footer class="modal-actions">
-        <button type="button" class="modal-button secondary" onclick={closeSandboxSubmitModal}>Close</button>
-        <button type="button" class="modal-button secondary" onclick={copyContribution} disabled={sandboxPending}>
-          {contributionCopied ? 'Copied' : 'Copy contribution'}
-        </button>
-        <a class="modal-button primary" href={contributionIssueUrl} target="_blank" rel="noopener noreferrer">Open GitHub issue</a>
+        <button type="button" class="modal-button secondary" onclick={closeSandboxSubmitModal} disabled={submittingContribution}>Close</button>
+        {#if !contributionSubmitted}
+          <button type="button" class="modal-button primary" onclick={submitContribution} disabled={sandboxPending || submittingContribution}>
+            {submittingContribution ? 'Submitting…' : 'Contribute'}
+          </button>
+        {/if}
       </footer>
     </div>
   </div>
