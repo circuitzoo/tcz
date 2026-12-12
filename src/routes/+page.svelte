@@ -1243,6 +1243,7 @@
         const support = supportMap?.[opCode];
         if (support) {
           const opLabel = opDef?.label ?? opCode;
+          switchViewMode(opType === 'query' ? 'queries' : 'transforms');
           selectedNode = null;
           selectedEdge = null;
           selectedOperation = null;
@@ -1253,11 +1254,6 @@
             operationType: opType,
             support: { ...support, code: opCode, label: opLabel }
           };
-          // Switch to appropriate operations view
-          if (viewMode !== 'queries' && viewMode !== 'transforms') {
-            viewMode = opType === 'query' ? 'queries' : 'transforms';
-            filterStates = computeEffectiveFilterState(languageFilters, edgeFilters, viewMode, filterDeltas);
-          }
         }
       }
     }

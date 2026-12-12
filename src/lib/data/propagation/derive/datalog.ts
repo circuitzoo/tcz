@@ -56,7 +56,10 @@ export function deriveCandidateFactsWithDatalog(context: FactContext, tables: Fa
         ? opAtom('notSupportsP', language, batch.op)
         : null;
     if (!fact) continue;
-    if (!context.batchSources.has(atomKey(fact))) context.batchSources.set(atomKey(fact), batchIndex);
+    const key = atomKey(fact);
+    const sources = context.batchSources.get(key) ?? [];
+    sources.push(batchIndex);
+    context.batchSources.set(key, sources);
     addFact(tables, fact, 'batch', n);
   }
 

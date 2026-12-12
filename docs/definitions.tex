@@ -38,10 +38,10 @@
 \newcommand{\ANDBC}{$\wedge$BC}
 \newcommand{\ORC}{$\vee$C}
 \newcommand{\ORBC}{$\vee$BC}
-\newcommand{\compilespoly}[2]{#1 compiles to #2 with polynomial blowup}
-\newcommand{\compilesquasi}[2]{#1 compiles to #2 with quasipolynomial blowup}
-\newcommand{\nocompilespoly}[2]{#1 does not compile to #2 with polynomial blowup}
-\newcommand{\nocompilesquasi}[2]{#1 does not compile to #2 with quasipolynomial blowup}
+\newcommand{\compilespoly}[2]{#1 has a polynomial size bound in #2}
+\newcommand{\compilesquasi}[2]{#1 has a quasipolynomial size bound in #2}
+\newcommand{\nocompilespoly}[2]{#1 has no polynomial size bound in #2}
+\newcommand{\nocompilesquasi}[2]{#1 has no quasipolynomial size bound in #2}
 \newcommand{\supportspoly}[2]{#1 supports #2 in polynomial time}
 \newcommand{\supportsquasi}[2]{#1 supports #2 in quasipolynomial time}
 \newcommand{\nosupportspoly}[2]{#2 is not supported by #1 in polynomial time}
@@ -81,7 +81,7 @@
 \begin{concept}
 \title{Representation Language}
 \begin{description}
-A \emph{representation language} $L$ is a set of Boolean formulas sharing a common syntactic structure, endowed with the standard Boolean semantics and a size measure $|\cdot|$, usually simply the count of all variables and connectives in the formula. \citep{Darwiche_2002}
+A \emph{representation language} consists of strings over a finite alphabet and an interpretation that associates each string with a Boolean function over a finite variable set. Size is the length of the encoding, including finite structural information supplied with the representation. \citep{kahdian2027tractable,Darwiche_2002}
 \end{description}
 \end{concept}
 
@@ -110,8 +110,6 @@ Formally, let $L_1$ and $L_2$ be two languages. $L_1$ is \emph{at least as succi
 
 We say $L_1$ \emph{polynomially compiles into} $L_2$ if there exists a polynomial-time algorithm that converts any $\alpha \in L_1$ into an equivalent $\beta \in L_2$.
 
-Since all claims in this project work with either definition, we will sometimes use them as if they were interchangeable.
-
 We additionally define quasipolynomial succinctness identically, except we require a quasipolynomial function $q(n) \in n^{log^{O(1)}(n)}$ satisfying the above properties and use the notation $\leq_q$. \citep{Darwiche_2002}
 \end{description}
 \end{concept}
@@ -119,6 +117,8 @@ We additionally define quasipolynomial succinctness identically, except we requi
 \begin{concept}
 \title{Succinctness Between Classes}
 \begin{description}
+An infinite vtree $T=(T_n)_{n\in\mathbb{N}}$ consists of compatible finite vtrees on $[n]$. Restricting $T_m$ to $[n]$ by deleting other leaves and suppressing unary nodes yields $T_n$. A representation respecting $T$ respects some finite member. Fixed-order languages use restrictions of a single total order on the variables. \citep{kahdian2027tractable}
+
 Let $\mathcal{C}_1$ and $\mathcal{C}_2$ be language classes. We write $\mathcal{C}_1 \leq_p \mathcal{C}_2$ if for every $L_2 \in \mathcal{C}_2$ there exists $L_1 \in \mathcal{C}_1$ such that $L_1 \leq_p L_2$.
 
 Likewise, we say $\mathcal{C}_1$ polynomially compiles into $\mathcal{C}_2$ if for every $L_1 \in \mathcal{C}_1$ there exists $L_2 \in \mathcal{C}_2$ such that $L_1$ polynomially compiles into $L_2$.
@@ -130,14 +130,14 @@ The same convention applies between a language $L$ and a class $\mathcal{C}$ by 
 \begin{concept}
 \title{Tractability of an Operation}
 \begin{description}
-An operation $\mathcal{O}$ is \emph{tractable} on a representation language $L$ if there exists a polynomial-time (resp. quasipolynomial-time) algorithm that performs $\mathcal{O}$ on any input formula(s) in $L$. Following \citet{Selman_1996}, the point is to compile a propositional theory off-line into a language where target operations are tractable. \citep{Darwiche_2002}
+An operation $\mathcal{O}$ is \emph{tractable} on a representation language $L$ if an algorithm performs it in time polynomial in the total input size, including auxiliary inputs such as terms and partial assignments. For model enumeration the bound is polynomial in combined input and output size. A class supports an operation if every member supports it. One counterexample member suffices to refute class-level tractability. \citep{kahdian2027tractable,Darwiche_2002}
 \end{description}
 \end{concept}
 
 \begin{concept}
 \title{Query}
 \begin{description}
-A \emph{query} takes a formula $\alpha \in L$ (and possibly auxiliary inputs) and returns a Boolean answer or a numerical value without modifying $\alpha$.
+A \emph{query} takes one or more representations in $L$ and any auxiliary inputs. It returns an answer about the represented functions, such as a Boolean answer, a count, or a list of models.
 
 The standard query operations in this project are Consistency, Validity, Clausal Entailment, Implicant, Equivalence, Model Counting, Model Enumeration, and Sentential Entailment. \citep{Darwiche_2002}
 \end{description}

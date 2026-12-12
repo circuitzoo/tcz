@@ -9,23 +9,14 @@
     renderLatexTextFormatting
   } from '$lib/utils/math-text';
   import { getGlobalRefNumber } from '$lib/data/references.js';
-  import { idToName, nameToId } from '$lib/utils/language-id.js';
+  import { idToName, nameToId, normalizeLanguageNameKey } from '$lib/utils/language-id.js';
   import { initialGraphData } from '$lib/data/index.js';
   import { QUERIES, TRANSFORMATIONS } from '$lib/data/operations.js';
   import type { EntityRefResolver } from '$lib/utils/math-text';
+  import type { GraphData } from '$lib/types.js';
 
   const processedHtmlCache = new Map<string, string | null>();
   const PROCESSED_HTML_CACHE_MAX = 1024;
-
-  function uniqueRefs(...refLists: Array<string[] | undefined>): string[] {
-    const refs = new Set<string>();
-    for (const refList of refLists) {
-      for (const ref of refList ?? []) {
-        if (ref) refs.add(ref);
-      }
-    }
-    return Array.from(refs);
-  }
 
   const operationMacroToCode: Record<string, string> = {
     '\\CO': 'CO',
@@ -46,47 +37,37 @@
     '\\ORBC': 'OR_BC'
   };
 
-  function operationSupport(languageId: string, operationMacro: string) {
+  function operationSupport(data: GraphData, languageId: string, operationMacro: string) {
     const operationCode = operationMacroToCode[operationMacro] ?? operationMacro.replace(/^\\/, '');
-    const language = initialGraphData.languages.find((item) => item.id === languageId);
+    const language = data.languages.find((item) => item.id === languageId);
     return language?.properties?.queries?.[operationCode] ?? language?.properties?.transformations?.[operationCode];
   }
 
-  const entityRefResolver: EntityRefResolver = {
-    edgeRefs(sourceId: string, targetId: string) {
-      const { adjacencyMatrix } = initialGraphData;
-      const sourceIdx = adjacencyMatrix.indexByLanguage[sourceId];
-      const targetIdx = adjacencyMatrix.indexByLanguage[targetId];
-      if (sourceIdx === undefined || targetIdx === undefined) return [];
-      const relation = adjacencyMatrix.matrix[sourceIdx]?.[targetIdx];
-      if (!relation) return [];
-      return uniqueRefs(
-        relation.refs,
-        relation.noPolyDescription?.refs,
-        relation.quasiDescription?.refs
-      );
-    },
-    edgeAssumption(sourceId: string, targetId: string) {
-      const { adjacencyMatrix } = initialGraphData;
-      const sourceIdx = adjacencyMatrix.indexByLanguage[sourceId];
-      const targetIdx = adjacencyMatrix.indexByLanguage[targetId];
-      if (sourceIdx === undefined || targetIdx === undefined) return undefined;
-      return adjacencyMatrix.matrix[sourceIdx]?.[targetIdx]?.assumption;
-    },
-    operationCode(operationMacro: string) {
-      return operationMacroToCode[operationMacro];
-    },
-    operationLabel(operationMacro: string) {
-      const operationCode = operationMacroToCode[operationMacro] ?? operationMacro.replace(/^\\/, '');
-      return QUERIES[operationCode]?.label ?? TRANSFORMATIONS[operationCode]?.label ?? operationCode;
-    },
-    operationRefs(languageId: string, operationMacro: string) {
-      return operationSupport(languageId, operationMacro)?.refs ?? [];
-    },
-    operationAssumption(languageId: string, operationMacro: string) {
-      return operationSupport(languageId, operationMacro)?.assumption;
+
+  function createEntityRefResolver(data: GraphData): EntityRefResolver {
+    function sizeClaim(sourceId: string, targetId: string, command: string) {
+      const { adjacencyMatrix } = data;
+      const source = adjacencyMatrix.indexByLanguage[sourceId];
+      const target = adjacencyMatrix.indexByLanguage[targetId];
+      const relation = adjacencyMatrix.matrix[source]?.[target];
+      if (relation?.status === 'no-poly-quasi') {
+        if (command === 'nocompilespoly') return relation.noPolyDescription ?? relation;
+        if (command === 'compilesquasi') return relation.quasiDescription ?? relation;
+      }
+      return relation;
     }
-  };
+    return {
+      edgeRefs: (source, target, command) => sizeClaim(source, target, command)?.refs ?? [],
+      edgeAssumption: (source, target, command) => sizeClaim(source, target, command)?.assumption ?? undefined,
+      operationCode: (macro) => operationMacroToCode[macro],
+      operationLabel(macro) {
+        const code = operationMacroToCode[macro] ?? macro.replace(/^\\/, '');
+        return QUERIES[code]?.label ?? TRANSFORMATIONS[code]?.label ?? code;
+      },
+      operationRefs: (id, macro) => operationSupport(data, id, macro)?.refs ?? [],
+      operationAssumption: (id, macro) => operationSupport(data, id, macro)?.assumption
+    };
+  }
 
   let {
     text = '',
@@ -96,6 +77,7 @@
     href,
     target,
     rel,
+    graphData,
     /**
      * Callback when a citation is clicked. Receives the citation key.
      */
@@ -109,6 +91,7 @@
     href?: string;
     target?: string;
     rel?: string;
+    graphData?: GraphData;
     onCitationClick?: (key: string) => void;
     [key: string]: unknown;
   } = $props();
@@ -128,10 +111,10 @@
   // and sidebars, and citation/entity expansion is pure over the static dataset.
   const processedHtml = $derived.by(() => {
     const cacheKey = text ?? '';
-    if (processedHtmlCache.has(cacheKey)) {
+    if (!graphData && processedHtmlCache.has(cacheKey)) {
       return processedHtmlCache.get(cacheKey) ?? null;
     }
-    if (!result.html) return cacheProcessedHtml(cacheKey, null);
+    if (!result.html) return null;
     let html = result.html;
 
     if (containsLatexTextFormatting(text ?? '')) {
@@ -139,14 +122,20 @@
     }
     
     if (containsEntityLinks(text ?? '')) {
-      html = renderEntityLinks(html, idToName, undefined, nameToId, undefined, entityRefResolver);
+      const lookupId = graphData
+        ? (name: string) => graphData.languages.find((language) => normalizeLanguageNameKey(language.name) === normalizeLanguageNameKey(name))?.id
+        : nameToId;
+      const lookupName = graphData
+        ? (id: string) => graphData.languages.find((language) => language.id === id)?.name ?? id
+        : idToName;
+      html = renderEntityLinks(html, lookupName, undefined, lookupId, undefined, createEntityRefResolver(graphData ?? initialGraphData));
     }
 
     if (containsCitations(html)) {
       html = renderTextWithCitations(html, getGlobalRefNumber);
     }
     
-    return cacheProcessedHtml(cacheKey, html);
+    return graphData ? html : cacheProcessedHtml(cacheKey, html);
   });
 
   const resolvedElement = $derived((href ? 'a' : as) as keyof HTMLElementTagNameMap | 'span');

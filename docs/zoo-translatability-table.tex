@@ -8,7 +8,7 @@
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta,shapes.geometric}
+\usetikzlibrary{arrows.meta,shapes.geometric,backgrounds}
 
 \begin{document}
 \section*{Tractable Circuit Zoo: Translatability Table}
@@ -40,8 +40,10 @@
 \providecommand{\TCZCellNoPolyQuasi}{\ensuremath{\not\leq_p\;\leq_q}}
 \providecommand{\TCZCellNoPolyQuasiConditional}{\ensuremath{\not\leq_p^{\ast}\;\leq_q}}
 \providecommand{\TCZCellUnknownPolyQuasi}{\ensuremath{\leq_p^{?}\;\leq_q}}
+\providecommand{\TCZCellUnknownPolyQuasiConditional}{\ensuremath{\leq_p^{?}\;\leq_q^{\ast}}}
 \providecommand{\TCZCellUnknownBoth}{\ensuremath{?}}
 \providecommand{\TCZCellNoQuasi}{\ensuremath{\not\leq_q}}
+\providecommand{\TCZCellNoQuasiConditional}{\ensuremath{\not\leq_q^{\ast}}}
 \providecommand{\TCZCellPolyCollapsed}{\ensuremath{\leq}}
 \providecommand{\TCZCellPolyCollapsedConditional}{\ensuremath{\leq^{\ast}}}
 \providecommand{\TCZCellNotPolyCollapsed}{\ensuremath{\not\leq}}

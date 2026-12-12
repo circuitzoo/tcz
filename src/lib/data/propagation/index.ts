@@ -2,7 +2,7 @@ import type { GraphData } from '../../types.js';
 import { validateAdjacencyConsistency } from '../validation/semantic.js';
 import { initNameMap } from '../../utils/language-id.js';
 import { buildFactContext, seedAuthoredFacts } from './facts/index.js';
-import { deriveCandidateFacts, validateNoContradictions } from './derive/index.js';
+import { deriveCandidateFacts } from './derive/index.js';
 import { certifyFacts, serializeCandidateFacts, serializeCertifiedFacts, stripGeneratedFacts } from './prove/index.js';
 import { hydrateEntityReferenceRefs } from './entity-reference-refs.js';
 
@@ -35,7 +35,6 @@ export function propagateImplicitRelations(data: GraphData, options: Propagation
   }
 
   const tables = deriveCandidateFacts(context, seedAuthoredFacts(context));
-  validateNoContradictions(context, tables);
   if ((options.proofMode ?? 'eager') === 'lazy') {
     return serializeCandidateFacts(data, context, tables);
   }

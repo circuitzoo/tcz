@@ -38,10 +38,10 @@
 \newcommand{\ANDBC}{$\wedge$BC}
 \newcommand{\ORC}{$\vee$C}
 \newcommand{\ORBC}{$\vee$BC}
-\newcommand{\compilespoly}[2]{#1 compiles to #2 with polynomial blowup}
-\newcommand{\compilesquasi}[2]{#1 compiles to #2 with quasipolynomial blowup}
-\newcommand{\nocompilespoly}[2]{#1 does not compile to #2 with polynomial blowup}
-\newcommand{\nocompilesquasi}[2]{#1 does not compile to #2 with quasipolynomial blowup}
+\newcommand{\compilespoly}[2]{#1 has a polynomial size bound in #2}
+\newcommand{\compilesquasi}[2]{#1 has a quasipolynomial size bound in #2}
+\newcommand{\nocompilespoly}[2]{#1 has no polynomial size bound in #2}
+\newcommand{\nocompilesquasi}[2]{#1 has no quasipolynomial size bound in #2}
 \newcommand{\supportspoly}[2]{#1 supports #2 in polynomial time}
 \newcommand{\supportsquasi}[2]{#1 supports #2 in quasipolynomial time}
 \newcommand{\nosupportspoly}[2]{#2 is not supported by #1 in polynomial time}
@@ -93,7 +93,7 @@ Consistency checking for \langref{CNF} is NP-complete by the Cook-Levin theorem,
 \operation{\IM}
 \status{\poly}
 \begin{description}
-To check whether a consistent term $\alpha$ implies a \langref{CNF} representation $\Sigma$, it suffices to verify that each clause of $\Sigma$ shares a literal with $\alpha$. This can be done in polynomial time \citep{Darwiche_2002}.
+Discard tautological clauses. A consistent term $\alpha$ implies the remaining \langref{CNF} exactly when each remaining clause shares a literal with $\alpha$. This can be checked in polynomial time \citep{Darwiche_2002}.
 \end{description}
 \end{queryclaim}
 
@@ -112,7 +112,7 @@ A \langref{CNF} representation is valid iff every clause in it is valid (i.e., c
 \status{\poly}
 \assuming{P = \mathrm{BPP}}
 \begin{description}
-\citet{Darwiche_Huang_2002} showed that equivalence of \langref{d-DNNF} representations can be tested in randomized polynomial time by reducing it to the problem of checking whether two \langref{d-DNNF} representations agree on a randomly chosen assignment. Under the derandomization hypothesis P = BPP, this yields a deterministic polynomial-time algorithm and hence \langref{d-DNNF} satisfies EQ.
+\citet[Theorems 2.1 and 3.1]{Darwiche_Huang_2002} compare weighted model-count signatures with randomly sampled weights. The signatures can be computed in polynomial time on \langref{d-DNNF}s and detect inequivalence with bounded error. Under the derandomization hypothesis P = BPP, this yields deterministic polynomial-time equivalence testing.
 \end{description}
 \end{queryclaim}
 
@@ -121,7 +121,7 @@ A \langref{CNF} representation is valid iff every clause in it is valid (i.e., c
 \operation{\CT}
 \status{\poly}
 \begin{description}
-\langref{d-DNNF} satisfies CT: model counting can be performed in polynomial time by exploiting decomposability (multiplying counts at $\land$-nodes) and determinism (adding counts at $\lor$-nodes). This is the key tractability result motivating \langref{d-DNNF} as a compilation target \citep{Darwiche_2001b} \citep{Darwiche_2002}.
+\langref{d-DNNF} satisfies CT: multiply counts at decomposable $\land$-nodes and add counts at deterministic $\lor$-nodes. At a $\lor$-node, first extend each child's count to the union of the children's variables by multiplying by $2$ for each missing variable. The same adjustment extends the root count to any specified counting domain. All integers have polynomial bit length \citep{Darwiche_2001b,Darwiche_2002}.
 \end{description}
 \end{queryclaim}
 
