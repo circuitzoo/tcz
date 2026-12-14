@@ -220,19 +220,20 @@ try {
     }
 
     await page.getByRole('link', { name: 'About', exact: true }).click();
-    await page.getByRole('heading', { name: 'Cite the Zoo' }).waitFor();
-    await page.getByText(/1,110 size and tractability certificates/).waitFor();
-    const figure = await page.getByRole('link', { name: 'AAAI figure' }).getAttribute('href');
-    assert.ok(figure);
-    const figureResponse = await context.request.get(new URL(figure, origin).href);
-    assert.ok(figureResponse.ok());
-    assert.match(await figureResponse.text(), /\\label\{fig:graph\}/);
-    await page.getByRole('button', { name: 'Copy BibTeX' }).click();
-    await page.getByText('BibTeX copied.', { exact: true }).waitFor();
-    assert.match(await page.evaluate(() => navigator.clipboard.readText()), /@inproceedings\{kahdian2027tractable,/);
+    await page.getByRole('heading', { name: 'Welcome to the Tractable Circuit Zoo' }).waitFor();
+    for (const name of ['Zoo Features', 'Central Concepts', 'Some Technical Notes']) {
+      await page.getByRole('heading', { name, exact: true }).waitFor();
+    }
+    await page.locator('.reference-list').getByText(/A Tractable Circuit Zoo/).waitFor();
+    assert.equal(await page.getByRole('link', { name: /Back to Zoo/i }).getAttribute('href'), '/');
     await screenshot('about');
     await page.getByRole('link', { name: /full bibliography/i }).click();
     const search = page.getByPlaceholder('Search by title, author, or key…');
+    await search.fill('kahdian2027tractable');
+    const zooPaper = page.locator('li.ref').filter({ hasText: 'A Tractable Circuit Zoo' });
+    await zooPaper.getByTitle('Copy BibTeX').click();
+    await zooPaper.getByRole('button', { name: '✓' }).waitFor();
+    assert.match(await page.evaluate(() => navigator.clipboard.readText()), /@inproceedings\{kahdian2027tractable,/);
     await search.fill('nothing-matches-audit-8857');
     await page.getByText(/No references match/).waitFor();
     await search.fill('Amarilli');
