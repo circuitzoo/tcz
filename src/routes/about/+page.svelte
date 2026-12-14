@@ -1,29 +1,7 @@
 <script lang="ts">
-	import stats from '../../../docs/zoo-statistics.json';
-	import succinctnessTex from '../../../docs/zoo-succinctness-table.tex?url';
-	import translationsTex from '../../../docs/zoo-translatability-table.tex?url';
-	import queriesTex from '../../../docs/zoo-queries-table.tex?url';
-	import transformationsTex from '../../../docs/zoo-transformations-table.tex?url';
-	import paperGraphTex from '../../../docs/camera-ready/main-succinctness-graph.tex?url';
-	import { initialGraphData } from '$lib/data/index.js';
 	import MathText from '$lib/components/MathText.svelte';
 	import { getGlobalRefNumber, getReferences } from '$lib/data/references.js';
 
-	const paper = getReferences('kahdian2027tractable')[0];
-	let copyStatus = $state('');
-
-	async function copyCitation() {
-		try {
-			await navigator.clipboard.writeText(paper.bibtex ?? '');
-			copyStatus = 'BibTeX copied.';
-		} catch {
-			copyStatus = 'Clipboard access is unavailable. Select and copy the entry below.';
-		}
-	}
-
-	const definitions = (initialGraphData.definitions ?? []).filter((definition) =>
-		['representation-language', 'succinctness-between-languages', 'succinctness-between-classes', 'tractability-of-an-operation'].includes(definition.id)
-	);
 	const aboutReferences = getReferences('Fargier_2013', 'kahdian2027tractable');
 </script>
 
@@ -45,41 +23,61 @@
 			/>
 		</section>
 
-		<section id="citation" class="citation">
-			<h2>Cite the Zoo</h2>
-			<p>David Kahdian, Oliver Broadrick, Renato L. Geh, and Guy Van den Broeck.
-				<em>A Tractable Circuit Zoo.</em> AAAI Conference on Artificial Intelligence (AAAI-27), 2027. Accepted, forthcoming.</p>
-			<button type="button" class="copy-citation" onclick={copyCitation}>Copy BibTeX</button>
-			<span role="status">{copyStatus}</span>
-			<pre>{paper.bibtex}</pre>
+		<section>
+			<h2>Zoo Features</h2>
+			<MathText
+				as="p"
+				text={`In addition to the manually maintained database of representation languages and their succinctness and tractability relations, the zoo performs automated reasoning using simple inference rules. For example, succinctness is transitive: if A compiles to B and B compiles to C, then A compiles to C. Throughout the zoo, \\emph{zebra} cells—i.e., cells with a striped background—denote results which were derived automatically in this way.`}
+			/>
+			<p>
+				This makes it easy to check consistency of the database, and reduces the number of
+				relations that need to be manually entered. It also makes it fun to consider
+				“possible worlds”. By entering “sandbox mode” the user can enter hypothetical
+				(yet unproven) relations and immediately visualize what other relations follow
+				from their hypotheses. To contribute a change through the website, select Review
+				and then Contribute in sandbox mode.
+			</p>
 		</section>
 
 		<section>
-			<h2>How results enter the Zoo</h2>
-			<p>Maintainers explicitly record claims and their sources. The propagator derives additional entries from those claims, using rules such as transitivity of succinctness. Stripes mark entries inferred by the propagator. Many inferred entries already appear in the literature.</p>
-			<p>The paper identifies and justifies its original mathematical contributions. The Zoo uses stripes to show how an entry was obtained. The bibliography and proof panels give its sources.</p>
-			<p>Use Sandbox to try hypothetical claims and inspect their consequences. Select Review, then Contribute to have the Zoo validate your edits and open a GitHub pull request. Maintainers verify the mathematics and citations. The propagator supplies additional inferences and consistency checks.</p>
+			<h2>Central Concepts</h2>
+			<MathText
+				as="p"
+				text={`We give informal descriptions of some central concepts, leaving formal definitions to the literature (see, e.g., \\citet{Fargier_2013,kahdian2027tractable}).`}
+			/>
+
+			<MathText
+				as="p"
+				text={`\\textbf{Representation Language}: A representation language is a method of expressing Boolean functions, such as a truth table or a class of Boolean circuits. Slightly more formally, a representation language is a pair $(R,I)$ where $R$ is a set of strings (over some fixed alphabet) and $I$ is an \\emph{interpretation function} that maps each $r\\in R$ to the Boolean function that $r$ \\emph{represents}. The \\emph{size} of a representation $r\\in R$ is its length (number of symbols) denoted $|r|$.`}
+			/>
+
+			<MathText
+				as="p"
+				text={`\\textbf{Succinctness}: Let $A$ and $B$ be representation languages. We say $a\\in A$ and $b\\in B$ are \\emph{equivalent} if they represent the same function. We say $A$ is \\emph{at least as succinct as} $B$, denoted $A\\le B$, if for every $b\\in B$ there is an equivalent and not too much larger $a\\in A$, specifically, $|a|\\le |b|^{O(1)}$.`}
+			/>
+
+			<MathText
+				as="p"
+				text={`\\textbf{Tractability}: We say a query (such as "is $f$ satisfiable?") is \\emph{tractable} for a representation language $A$ if there exists an algorithm which given any $a\\in A$ answers the query in polynomial time (in the input length $|a|$). Similarly, a transformation (such as "negate $f$" or "conjoin $f$ and $g$") is tractable for representation language $A$ if there exists an algorithm which given input representation(s) in $A$ computes a correct output representation in $A$ in polynomial time (in the length of the input).`}
+			/>
 		</section>
 
 		<section>
-			<h2>Coverage</h2>
-			<p>The Zoo lists {stats.languages} language entries and {stats.claimUnits.toLocaleString('en-US')} claim units across succinctness, queries, and transformations. Of those, {stats.closedClaims.toLocaleString('en-US')} are established and {stats.openClaims} are open. The propagator inferred {stats.inferredClaimUnits.toLocaleString('en-US')} of the established units ({stats.propagatedPercentage}%), with a further {stats.batchClaimUnits} instances of recorded batch claims.</p>
-			<p>The propagator produced {stats.generatedCertificates.toLocaleString('en-US')} size and tractability certificates. Polynomial-time translation has {stats.translations.closedClaims} closed and {stats.translations.openClaims} open entries, with {stats.translations.generatedCertificates} generated certificates.</p>
-			<ul class="publication-tables" aria-label="Download LaTeX publication material">
-				<li><a href={paperGraphTex} download="main-succinctness-graph.tex">AAAI figure</a></li>
-				<li><a href={succinctnessTex} download="zoo-succinctness-table.tex">Succinctness</a></li>
-				<li><a href={translationsTex} download="zoo-translatability-table.tex">Translatability</a></li>
-				<li><a href={queriesTex} download="zoo-queries-table.tex">Queries</a></li>
-				<li><a href={transformationsTex} download="zoo-transformations-table.tex">Transformations</a></li>
-			</ul>
-		</section>
+			<h2>Some Technical Notes</h2>
+			<MathText
+				as="p"
+				text={`\\textbf{Non-Strings}: For representation languages not directly defined as strings, e.g. circuits or decision diagrams, one may freely take a reasonable encoding of the object into a string, and the theory will be unaffected (since it does not distinguish between polynomial changes in size). Equivalently, one may think of a separate size measure defined directly on such objects (e.g, the number of nodes) which is polynomially related to the length of reasonable encodings.`}
+			/>
 
-		<section>
-			<h2>Central concepts</h2>
-			{#each definitions as definition}
-				<h3>{definition.title}</h3>
-				<MathText as="p" text={definition.statement} />
-			{/each}
+			<MathText
+				as="p"
+				text={`\\textbf{Classes of Representation Languages}: We’d like to include representation languages like $OBDD_<$, which contains all OBDDs respecting a specific variable order $<$. However, there are infinitely many different $OBDD_<$ languages, one for every choice of $<$. Therefore we include \\emph{classes of representation languages} in the zoo. For example, $\\{OBDD_<\\}_{orders <}$. We extend the definition of succinctness to classes as follows. We say class $\\mathcal{B}$ is at least as succinct as class $\\mathcal{A}$, denoted $\\mathcal{B}\\le \\mathcal{A}$, if for every $A\\in \\mathcal{A}$ there exists a $B\\in \\mathcal{B}$ such that $B\\le A$. In the special case of singleton classes (classes containing a single representation language), this recovers the behavior of the usual definition of succinctness. For larger classes, it behaves in the intuitive way. For example $OBDD\\le \\{OBDD_<\\}$ but $\\{OBDD_<\\}\\not\\le OBDD$, and $\\{SDNNF_T\\}\\le \\{OBDD_<\\}$ but $\\{OBDD_<\\}\\not\\le\\{SDNNF_T\\}$. Such a definition allows us to consider representation languages and classes of representation languages in a common way. To avoid excessive braces throughout the zoo, we just write $OBDD_<$ to mean the class $\\{OBDD_<\\}$ (and similar for classes involving vtrees).`}
+			/>
+
+			<MathText
+				as="p"
+				text={`\\textbf{Quasipolynomial Succinctness}: Actually, we further distinguish between polynomial and quasipolynomial size since some central languages are known to support quasipolynomial compilations, whereas others have exponential separations. See the succinctness table for notation. Recall that functions with \\emph{polynomial} growth are in $n^{O(1)}$ whereas functions with \\emph{quasipolynomial} growth are in $n^{\\log^{O(1)} n}$.`}
+			/>
 		</section>
 
 		<section class="references-section">
@@ -119,39 +117,6 @@
 		margin: 0 auto;
 		padding: 2rem 1.5rem;
 		color: #334155;
-	}
-
-	.citation {
-		padding: 1rem;
-		border: 1px solid #cbd5e1;
-		border-radius: 0.5rem;
-	}
-
-	.citation pre {
-		margin-top: 0.75rem;
-		padding: 0.75rem;
-		overflow: auto;
-		background: #f1f5f9;
-		font-size: 0.8125rem;
-	}
-
-	.publication-tables {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.4rem 1rem;
-		margin-top: 0.5rem;
-	}
-
-	.publication-tables a {
-		color: #1d4ed8;
-		text-decoration: underline;
-	}
-
-	.copy-citation {
-		margin-top: 0.5rem;
-		padding: 0.375rem 0.625rem;
-		border: 1px solid #cbd5e1;
-		border-radius: 0.375rem;
 	}
 
 	.about-header {
