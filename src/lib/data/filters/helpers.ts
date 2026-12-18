@@ -77,6 +77,7 @@ export function createFillUnknownOperationsFilter(): LanguageFilter {
                 ...(support.derived != null && { derived: support.derived }),
                 ...(support.origin && { origin: support.origin }),
                 ...(support.batchId && { batchId: support.batchId }),
+                ...(support.proof && { proof: support.proof }),
                 ...(support.dimmed != null && { dimmed: support.dimmed }),
                 ...(support.explicit != null && { explicit: support.explicit })
               };
