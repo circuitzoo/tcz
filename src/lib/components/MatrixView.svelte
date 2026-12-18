@@ -7,7 +7,7 @@
     DirectedSuccinctnessRelation
   } from '$lib/types.js';
   import { compareByCanonicalOrder } from '$lib/utils/canonical-order.js';
-  import { validSandboxEdgeStatuses } from '$lib/utils/sandbox-status-options.js';
+  import { sandboxEdgeDisplayStatus, validSandboxEdgeStatuses } from '$lib/utils/sandbox-status-options.js';
 
   /**
    * Sort language IDs by canonical order. Unknown languages are appended alphabetically.
@@ -123,20 +123,7 @@
   }
 
   function getSandboxDisplayStatus(status: string): string {
-    if (showQuasipolynomialSandboxOptions) return status;
-    switch (status) {
-      case 'no-poly-unknown-quasi':
-      case 'no-poly-quasi':
-      case 'no-quasi':
-      case 'not-poly':
-        return 'not-poly';
-      case 'unknown-poly-quasi':
-      case 'unknown-both':
-      case 'unknown':
-        return 'unknown';
-      default:
-        return status;
-    }
+    return sandboxEdgeDisplayStatus(status, showQuasipolynomialSandboxOptions);
   }
 
   function getSandboxOptionClass(status: string): string {

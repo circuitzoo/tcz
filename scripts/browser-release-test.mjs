@@ -11,6 +11,14 @@ const server = process.env.TCZ_TEST_URL ? null : spawn(process.execPath,
   { stdio: 'inherit' });
 const reportDir = process.env.TCZ_TEST_SCREENSHOTS;
 const dispatchUrl = 'https://api.github.com/repos/circuitzoo/tcz/dispatches';
+const pinkRelationTitle = /^d-DNNF → uFBDD: No Poly, Quasi Unknown/;
+const orangeRelationTitle = /^d-DNNF → uFBDD: No Poly, Quasi Exists/;
+
+async function strengthenPinkRelation(page) {
+  await page.getByTitle(pinkRelationTitle).click();
+  await page.getByRole('menu', { name: 'Sandbox status for d-DNNF to uFBDD' })
+    .getByRole('button', { name: 'No Poly, Quasi Exists', exact: true }).click();
+}
 
 async function checkMobileLanguageColumn(page, viewport, view) {
   const region = page.locator('.visual-panel .matrix-scroll:visible');
@@ -57,6 +65,18 @@ try {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
+    if (viewport.width === 1440) {
+      await page.addInitScript(() => {
+        const postMessage = Worker.prototype.postMessage;
+        Worker.prototype.postMessage = function (data, ...options) {
+          if (data?.edits && sessionStorage.getItem('test-fail-sandbox-worker') === '1') {
+            sessionStorage.removeItem('test-fail-sandbox-worker');
+            throw new Error('Simulated sandbox worker failure');
+          }
+          return postMessage.call(this, data, ...options);
+        };
+      });
+    }
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('console', (message) => {
@@ -137,6 +157,36 @@ try {
       await page.getByRole('button', { name: 'Succinctness', exact: true }).click();
       const sandbox = page.getByRole('button', { name: /^Sandbox/ });
       await sandbox.click();
+      const pink = page.getByTitle(pinkRelationTitle);
+      const yellow = page.getByTitle(/^cSDD\$_T\$ → nFBDD: Poly Unknown, Quasi Exists/);
+      const orangeFromPink = page.getByTitle(orangeRelationTitle);
+      const orangeFromYellow = page.getByTitle(/^cSDD\$_T\$ → nFBDD: No Poly, Quasi Exists/);
+      await page.evaluate(() => sessionStorage.setItem('test-fail-sandbox-worker', '1'));
+      await strengthenPinkRelation(page);
+      await page.getByRole('alert').getByText(/Toggle sandbox mode to retry/).waitFor();
+      await pink.waitFor();
+      await sandbox.click();
+      await sandbox.click();
+      await orangeFromPink.waitFor();
+      const edgeDetails = page.locator('.edge-details');
+      await page.evaluate(() => { location.hash = 'edge/lang_82fa749e/lang_1df07cc3'; });
+      const statusTrigger = edgeDetails.locator('.status-trigger');
+      await statusTrigger.and(page.locator('.complexity-unknown-poly-quasi')).click();
+      await edgeDetails.locator('.status-option.complexity-no-poly-quasi').click();
+      await orangeFromYellow.waitFor();
+      await screenshot('sandbox-orange');
+
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await orangeFromPink.waitFor();
+      await orangeFromYellow.waitFor();
+      await page.evaluate(() => { location.hash = 'edge/lang_82fa749e/lang_1df07cc3'; });
+      await edgeDetails.getByRole('button', { name: 'Reset', exact: true }).click();
+      await yellow.waitFor();
+      await orangeFromPink.waitFor();
+      await page.locator('.sandbox-reset').click();
+      await pink.waitFor();
+      await yellow.waitFor();
+
       await page.getByTitle('Add language', { exact: true }).click();
       const newLanguage = page.getByRole('dialog', { name: 'New Language' });
       const add = newLanguage.getByRole('button', { name: 'Add Language', exact: true });
@@ -148,6 +198,18 @@ try {
       await add.click();
       await newLanguage.waitFor({ state: 'hidden' });
       await page.getByRole('button', { name: 'Remove draft language QAExample', exact: true }).first().waitFor();
+      await page.evaluate(() => { location.hash = 'edge/lang_fc984e2f/lang_6c130090'; });
+      await edgeDetails.locator('.status-trigger').click();
+      await edgeDetails.locator('.status-option.complexity-poly').click();
+      const compiler = edgeDetails.getByLabel('Assert a polynomial-time translator');
+      await compiler.waitFor();
+      assert.equal(await compiler.isChecked(), false);
+      await edgeDetails.getByText('Polynomial-time translation · open', { exact: true }).first().waitFor();
+      await compiler.check();
+      await edgeDetails.getByText('Polynomial-time translation · established', { exact: true }).first().waitFor();
+      await edgeDetails.getByRole('button', { name: 'Reset', exact: true }).click();
+      await compiler.waitFor({ state: 'hidden' });
+
       await page.getByRole('button', { name: 'Queries', exact: true }).click();
       await page.getByRole('button', { name: 'Edit QAExample CO', exact: true }).click();
       const statusMenu = page.getByRole('menu', { name: 'Sandbox status for QAExample CO' });
@@ -159,7 +221,11 @@ try {
       await page.getByRole('button', { name: 'Queries', exact: true }).click();
       const entailment = page.getByRole('button', { name: 'Edit QAExample CE', exact: true });
       await entailment.and(page.getByTitle(/Polynomial time.*Inferred by the propagator/)).waitFor();
-      await page.evaluate(() => { location.hash = 'op/lang_fc984e2f/CE'; });
+      await entailment.click();
+      await page.getByRole('menu', { name: 'Sandbox status for QAExample CE' })
+        .getByRole('button', { name: 'Not polynomial time', exact: true }).click();
+      await page.locator('.sandbox-error[role="alert"]').getByText(/QAExample/).waitFor();
+      await entailment.and(page.getByTitle(/Polynomial time.*Inferred by the propagator/)).waitFor();
       await proof.getByText('Proof premises', { exact: true }).waitFor();
       await proof.getByText('Proof premises', { exact: true }).click();
       await proof.getByRole('link', { name: 'Consistency in QAExample' }).waitFor();
@@ -216,6 +282,18 @@ try {
       await page.getByRole('button', { name: 'Edit QAExample CO', exact: true }).waitFor();
       await page.getByRole('button', { name: 'Reset', exact: true }).click();
       await page.getByRole('button', { name: 'Edit QAExample CO', exact: true }).waitFor({ state: 'detached' });
+      await sandbox.click();
+    }
+
+    if (viewport.width === 390) {
+      await page.getByRole('button', { name: 'Succinctness', exact: true }).click();
+      const sandbox = page.getByRole('button', { name: /^Sandbox/ });
+      await sandbox.click();
+      await strengthenPinkRelation(page);
+      await page.getByTitle(orangeRelationTitle).waitFor();
+      await screenshot('sandbox-orange');
+      await page.locator('.sandbox-reset').click();
+      await page.getByTitle(pinkRelationTitle).waitFor();
       await sandbox.click();
     }
 

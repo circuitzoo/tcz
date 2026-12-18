@@ -25,6 +25,7 @@
     getDirectSandboxOperationCellIds,
     isGraphPositionEdit,
     isSemanticSandboxEdit,
+    operationEditId,
     type SandboxEdit,
     type SandboxEvaluationResult,
     type SandboxOperationType
@@ -93,26 +94,6 @@
       filterPersistenceReady = true;
       return;
     }
-
-    sandboxHydrationWorker = new Worker(new URL('$lib/workers/sandbox-hydration.worker.ts', import.meta.url), {
-      type: 'module'
-    });
-    sandboxHydrationWorker.onmessage = (event: MessageEvent<SandboxWorkerResponse>) => {
-      const { id, result } = event.data;
-      if (id !== sandboxWorkerRequestId) return;
-      const key = pendingHydrationKey;
-      pendingHydrationKey = '';
-      if (key !== JSON.stringify(sandboxEdits.filter(isSemanticSandboxEdit))) return;
-      hydratedSemanticSandboxKey = key;
-      hydratedSemanticSandboxEvaluation = result;
-      if (!isSandboxMode) return;
-      if (result.ok) refreshSelectedClaimFromGraph(result.graphData);
-      else sandboxError = result.error;
-    };
-    sandboxHydrationWorker.onerror = () => {
-      sandboxError = 'The sandbox could not finish recomputing. Toggle sandbox mode to retry.';
-      pendingHydrationKey = '';
-    };
 
     let storedViewMode: string | null = null;
     try { storedViewMode = localStorage.getItem('kcm_view_mode'); } catch { /* storage is optional */ }
@@ -283,12 +264,48 @@
   const allFilters = $derived([...languageFilters, ...edgeFilters]);
 
   function requestSandboxHydration(edits: SandboxEdit[]): void {
-    if (!sandboxHydrationWorker || edits.length === 0) return;
+    if (edits.length === 0) return;
     const key = JSON.stringify(edits);
     if (key === pendingHydrationKey || key === hydratedSemanticSandboxKey) return;
     const id = ++sandboxWorkerRequestId;
     pendingHydrationKey = key;
-    sandboxHydrationWorker.postMessage({ id, base: cloneForWorker(initialGraphData), edits: cloneForWorker(edits) });
+    try {
+      const worker = sandboxHydrationWorker ?? createSandboxHydrationWorker();
+      sandboxHydrationWorker = worker;
+      worker.postMessage({ id, base: cloneForWorker(initialGraphData), edits: cloneForWorker(edits) });
+    } catch {
+      failSandboxHydration();
+    }
+  }
+
+  function createSandboxHydrationWorker(): Worker {
+    const worker = new Worker(new URL('$lib/workers/sandbox-hydration.worker.ts', import.meta.url), {
+      type: 'module'
+    });
+    worker.onmessage = (event: MessageEvent<SandboxWorkerResponse>) => {
+      const { id, result } = event.data;
+      if (id !== sandboxWorkerRequestId) return;
+      const key = pendingHydrationKey;
+      pendingHydrationKey = '';
+      if (key !== JSON.stringify(sandboxEdits.filter(isSemanticSandboxEdit))) return;
+      hydratedSemanticSandboxKey = key;
+      hydratedSemanticSandboxEvaluation = result;
+      if (!isSandboxMode) return;
+      if (result.ok) refreshSelectedClaimFromGraph(result.graphData);
+      else sandboxError = result.error;
+    };
+    worker.onerror = worker.onmessageerror = () => {
+      if (sandboxHydrationWorker === worker) failSandboxHydration();
+    };
+    return worker;
+  }
+
+  function failSandboxHydration(): void {
+    sandboxHydrationWorker?.terminate();
+    sandboxHydrationWorker = null;
+    sandboxWorkerRequestId += 1;
+    pendingHydrationKey = '';
+    if (isSandboxMode) sandboxError = 'The sandbox could not finish recomputing. Toggle sandbox mode to retry.';
   }
 
   function cloneForWorker<T>(value: T): T {
@@ -444,6 +461,7 @@
     closeSandboxSubmitModal();
     sandboxSelection = null;
     sandboxError = null;
+    if (enabled && hydratedSemanticSandboxEvaluation?.ok === false) hydratedSemanticSandboxKey = '';
   }
 
   function handleResetSandbox() {
@@ -661,11 +679,8 @@
       return a.sourceId === b.sourceId && a.targetId === b.targetId;
     }
     if (a.kind === 'operation' && b.kind === 'operation') {
-      return (
-        a.operationType === b.operationType &&
-        a.languageId === b.languageId &&
-        a.operationCode === b.operationCode
-      );
+      return operationEditId(a.operationType, a.languageId, a.operationCode)
+        === operationEditId(b.operationType, b.languageId, b.operationCode);
     }
     if (a.kind === 'graph-position' && b.kind === 'graph-position') {
       return a.languageId === b.languageId;
@@ -741,6 +756,7 @@
     if (nextEdits.length === 0) {
       sandboxEdits = [];
       sandboxError = null;
+      refreshSelectedClaimFromGraph(initialGraphData);
       return true;
     }
 
@@ -752,6 +768,7 @@
 
     sandboxEdits = nextEdits;
     sandboxError = null;
+    if (!nextEdits.some(isSemanticSandboxEdit)) refreshSelectedClaimFromGraph(initialGraphData);
     return true;
   }
 
@@ -848,25 +865,30 @@
     const targetIndex = translations?.indexByLanguage[targetId];
     const baselineTranslator = sourceIndex !== undefined && targetIndex !== undefined
       && translations?.matrix[sourceIndex]?.[targetIndex]?.status === 'poly';
+    const noPolyDescription = existing?.status === 'no-poly-unknown-quasi'
+      ? existing.description : existing?.noPolyDescription;
+    const quasiDescription = existing?.status === 'unknown-poly-quasi'
+      ? existing.description : existing?.quasiDescription;
+    const description = status === existing?.status ? existing?.description
+      : status === 'no-poly-unknown-quasi' ? noPolyDescription
+      : status === 'unknown-poly-quasi' ? quasiDescription
+      : undefined;
     const edit: Extract<SandboxEdit, { kind: 'edge' }> = {
       kind: 'edge',
       sourceId,
       targetId,
       status,
       ...(existing?.assumption !== undefined ? { assumption: existing.assumption } : {}),
-      ...(existing?.description !== undefined ? { description: existing.description } : {}),
-      ...(existing?.noPolyDescription !== undefined ? { noPolyDescription: existing.noPolyDescription } : {}),
-      ...(existing?.quasiDescription !== undefined ? { quasiDescription: existing.quasiDescription } : {}),
+      ...(description !== undefined ? { description } : {}),
+      ...(status === 'no-poly-quasi' && noPolyDescription !== undefined ? { noPolyDescription } : {}),
+      ...(status === 'no-poly-quasi' && quasiDescription !== undefined ? { quasiDescription } : {}),
       ...(status === 'poly'
         ? { translatable: existing?.translatable ?? baselineTranslator }
         : existing?.translatable !== undefined ? { translatable: existing.translatable } : {}),
       ...(existing?.refs !== undefined ? { refs: existing.refs } : {})
     };
     const applied = commitSandboxEdits(nextSandboxEditsFor(edit));
-    if (applied) {
-      refreshSelectedEdge(initialGraphData, sourceId, targetId);
-      sandboxSelection = null;
-    }
+    if (applied) sandboxSelection = null;
     return applied;
   }
 
@@ -882,32 +904,17 @@
       translatable?: boolean;
     }
   ) {
-    const applied = handleSandboxApply({
+    const previous = sandboxEdits.find(
+      (entry): entry is Extract<SandboxEdit, { kind: 'edge' }> =>
+        entry.kind === 'edge' && entry.sourceId === sourceId && entry.targetId === targetId
+    );
+    return handleSandboxApply({
+      ...previous,
       kind: 'edge',
       sourceId,
       targetId,
       ...edit
     });
-    if (applied && selectedEdge?.source === sourceId && selectedEdge.target === targetId) {
-      selectedEdge = {
-        ...selectedEdge,
-        forward: edit.status
-          ? {
-              status: edit.status,
-              assumption: edit.assumption,
-              description: edit.description,
-              noPolyDescription: edit.noPolyDescription
-                ? { description: edit.noPolyDescription, refs: selectedEdge.forward?.refs ?? [], derived: false }
-                : undefined,
-              quasiDescription: edit.quasiDescription
-                ? { description: edit.quasiDescription, refs: selectedEdge.forward?.refs ?? [], derived: false }
-                : undefined,
-              refs: selectedEdge.forward?.refs ?? [],
-              derived: false
-            }
-          : null
-      };
-    }
   }
 
   function handleSandboxOperationStatusChange(
@@ -916,18 +923,18 @@
     operationCode: string,
     complexity: string | null
   ): boolean {
+    const editOperationCode = operationType === 'transformation' ? displayCodeToSafeKey(operationCode) : operationCode;
+    const target = operationEditId(operationType, languageId, operationCode);
     const existing = sandboxEdits.find(
       (edit): edit is Extract<SandboxEdit, { kind: 'operation' }> =>
         edit.kind === 'operation' &&
-        edit.operationType === operationType &&
-        edit.languageId === languageId &&
-        edit.operationCode === operationCode
+        operationEditId(edit.operationType, edit.languageId, edit.operationCode) === target
     );
     const edit: Extract<SandboxEdit, { kind: 'operation' }> = {
       kind: 'operation',
       operationType,
       languageId,
-      operationCode,
+      operationCode: editOperationCode,
       complexity,
       ...(existing?.assumption !== undefined ? { assumption: existing.assumption } : {}),
       ...(existing?.description !== undefined ? { description: existing.description } : {}),
@@ -935,7 +942,6 @@
     };
     const nextEdits = nextSandboxEditsFor(edit);
     const applied = commitSandboxEdits(nextEdits);
-    if (applied) refreshSelectedOperationCell(initialGraphData, operationType, languageId, operationCode);
     if (applied) sandboxSelection = null;
     return applied;
   }
@@ -975,23 +981,11 @@
   }
 
   function handleSandboxEdgeReset(sourceId: string, targetId: string) {
-    const applied = commitSandboxEdits(
+    commitSandboxEdits(
       sandboxEdits.filter((edit) =>
         !(edit.kind === 'edge' && edit.sourceId === sourceId && edit.targetId === targetId)
       )
     );
-    if (applied && selectedEdge?.source === sourceId && selectedEdge.target === targetId) {
-      const basePair = initialGraphData.adjacencyMatrix;
-      const sourceIdx = basePair.indexByLanguage[sourceId];
-      const targetIdx = basePair.indexByLanguage[targetId];
-      selectedEdge = {
-        ...selectedEdge,
-        forward:
-          sourceIdx === undefined || targetIdx === undefined
-            ? null
-            : basePair.matrix[sourceIdx]?.[targetIdx] ?? null
-      };
-    }
   }
 
   function handleSandboxOperationReset(
@@ -999,27 +993,15 @@
     languageId: string,
     operationCode: string
   ) {
-    const editOperationCode = operationType === 'transformation'
-      ? displayCodeToSafeKey(operationCode)
-      : operationCode;
-    const applied = commitSandboxEdits(
+    const target = operationEditId(operationType, languageId, operationCode);
+    commitSandboxEdits(
       sandboxEdits.filter((edit) =>
         !(
           edit.kind === 'operation' &&
-          edit.operationType === operationType &&
-          edit.languageId === languageId &&
-          edit.operationCode === editOperationCode
+          operationEditId(edit.operationType, edit.languageId, edit.operationCode) === target
         )
       )
     );
-    if (
-      applied &&
-      selectedOperationCell?.language.id === languageId &&
-      (selectedOperationCell.operationCode === operationCode ||
-        selectedOperationCell.operationCode === editOperationCode)
-    ) {
-      selectedOperationCell = null;
-    }
   }
 
   function handleSandboxLanguageReset(languageId: string) {
@@ -1155,14 +1137,10 @@
     languageId: string,
     operationCode: string
   ): boolean {
-    const editOperationCode = operationType === 'transformation'
-      ? displayCodeToSafeKey(operationCode)
-      : operationCode;
+    const target = operationEditId(operationType, languageId, operationCode);
     return sandboxEdits.some((edit) =>
       edit.kind === 'operation' &&
-      edit.operationType === operationType &&
-      edit.languageId === languageId &&
-      edit.operationCode === editOperationCode
+      operationEditId(edit.operationType, edit.languageId, edit.operationCode) === target
     );
   }
 
@@ -1300,6 +1278,7 @@
   
   // Reset selected node if it's no longer visible after filtering
   $effect(() => {
+    if (sandboxPending) return;
     if (selectedNode) {
       const isVisible = displayedFilteredGraphData.visibleLanguageIds.has(selectedNode.id);
       if (!isVisible) {
@@ -1308,13 +1287,17 @@
     }
   });
   
-  // Reset selected edge if it's no longer visible after filtering
+  // Blank matrix cells are editable relationships in Sandbox.
   $effect(() => {
+    if (sandboxPending) return;
     if (selectedEdge) {
       const edgeId = `${selectedEdge.source}->${selectedEdge.target}`;
       const reverseEdgeId = `${selectedEdge.target}->${selectedEdge.source}`;
       const isVisible = displayedFilteredGraphData.visibleEdgeIds.has(edgeId) || displayedFilteredGraphData.visibleEdgeIds.has(reverseEdgeId);
-      if (!isVisible && !hasBaseEdge(selectedEdge.source, selectedEdge.target)) {
+      const editablePair = sandboxSidebarEditingEnabled
+        && displayedFilteredGraphData.visibleLanguageIds.has(selectedEdge.source)
+        && displayedFilteredGraphData.visibleLanguageIds.has(selectedEdge.target);
+      if (!isVisible && !editablePair && !hasBaseEdge(selectedEdge.source, selectedEdge.target)) {
         selectedEdge = null;
       }
     }
@@ -1563,6 +1546,7 @@
           sandboxEdited={hasSandboxEdgeEdit(selectedEdge.source, selectedEdge.target)}
           showQuasipolynomialSandboxOptions={showQuasipolynomialSandboxOptions}
           onSandboxEdgeEdit={handleSandboxEdgeMetadataEdit}
+          onSandboxEdgeStatusChange={handleSandboxEdgeStatusChange}
           onSandboxEdgeReset={handleSandboxEdgeReset}
           onSandboxReferenceAdd={handleSandboxReferenceAdd}
           viewMode={viewMode}
