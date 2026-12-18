@@ -43,6 +43,11 @@ function edgeStatusForCompactDisplay(status: string): string {
   }
 }
 
+export function sandboxEdgeDisplayStatus(status: string | null | undefined, showQuasipolynomialOptions: boolean): string {
+  const value = status || 'unknown-both';
+  return showQuasipolynomialOptions ? value : edgeStatusForCompactDisplay(value);
+}
+
 export function validSandboxEdgeStatuses(
   baselineStatus: string | null | undefined,
   showQuasipolynomialOptions: boolean
@@ -50,7 +55,7 @@ export function validSandboxEdgeStatuses(
   const status = baselineStatus ?? '';
 
   if (!showQuasipolynomialOptions) {
-    const displayValue = edgeStatusForCompactDisplay(status || 'unknown-both');
+    const displayValue = sandboxEdgeDisplayStatus(status, false);
     return displayValue === 'unknown' ? DEFAULT_SANDBOX_EDGE_OPTIONS : [];
   }
 

@@ -7,11 +7,14 @@
   import { getComplexityFromCatalog } from '$lib/data/complexities.js';
   import { extractCitationKeys, formatAssumptionForMathText } from '$lib/utils/math-text.js';
   import { getGlobalRefNumber } from '$lib/data/references.js';
-  import { validSandboxEdgeStatuses } from '$lib/utils/sandbox-status-options.js';
+  import { sandboxEdgeDisplayStatus, validSandboxEdgeStatuses } from '$lib/utils/sandbox-status-options.js';
+  import type { SandboxEdit } from '$lib/data/sandbox-transforms.js';
   import DynamicLegend from './DynamicLegend.svelte';
   import ReferenceList from './ReferenceList.svelte';
   import LatexExportButton from './LatexExportButton.svelte';
   import ProofPremises from './ProofPremises.svelte';
+
+  type EdgeUpdate = Omit<Extract<SandboxEdit, { kind: 'edge' }>, 'kind' | 'sourceId' | 'targetId'>;
   
   let {
     selectedEdge,
@@ -22,6 +25,7 @@
     sandboxEdited = false,
     showQuasipolynomialSandboxOptions = true,
     onSandboxEdgeEdit,
+    onSandboxEdgeStatusChange,
     onSandboxEdgeReset,
     onSandboxReferenceAdd,
     viewMode = 'graph' as ViewMode,
@@ -34,18 +38,8 @@
     sandboxMode?: boolean;
     sandboxEdited?: boolean;
     showQuasipolynomialSandboxOptions?: boolean;
-    onSandboxEdgeEdit?: (
-      sourceId: string,
-      targetId: string,
-      edit: {
-        status: string | null;
-        assumption?: string;
-        description?: string;
-        noPolyDescription?: string;
-        quasiDescription?: string;
-        translatable?: boolean;
-      }
-    ) => void;
+    onSandboxEdgeEdit?: (sourceId: string, targetId: string, edit: EdgeUpdate) => boolean;
+    onSandboxEdgeStatusChange?: (sourceId: string, targetId: string, status: string | null) => boolean;
     onSandboxEdgeReset?: (sourceId: string, targetId: string) => void;
     onSandboxReferenceAdd?: (bibtex: string) => string | null;
     viewMode?: ViewMode;
@@ -67,15 +61,12 @@
   let statusDropdownOpen = $state(false);
   let statusDropdownRoot: HTMLElement | null = $state(null);
 
-  const statusChoices = $derived.by<string[]>(() => {
-    if (!selectedEdge) return [];
+  const baselineStatus = $derived.by(() => {
+    if (!selectedEdge) return null;
     const baselineData = sandboxBaselineGraphData ?? graphData;
-    const baselinePair = lookupRelationPair(baselineData, selectedEdge.source, selectedEdge.target);
-    return validSandboxEdgeStatuses(
-      baselinePair?.forward?.status ?? '',
-      showQuasipolynomialSandboxOptions
-    );
+    return lookupRelationPair(baselineData, selectedEdge.source, selectedEdge.target)?.forward?.status ?? null;
   });
+  const statusChoices = $derived(validSandboxEdgeStatuses(baselineStatus, showQuasipolynomialSandboxOptions));
 
   $effect(() => {
     const key = selectedEdge ? `${selectedEdge.source}->${selectedEdge.target}` : null;
@@ -276,29 +267,31 @@
     referencesSection?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
-  function commitSelectedEdgeEdit() {
-    if (!selectedEdge || !sandboxMode || !onSandboxEdgeEdit) return;
-    onSandboxEdgeEdit(selectedEdge.source, selectedEdge.target, {
-      status: draftEdgeStatus || null,
-      assumption: draftEdgeAssumption.trim(),
-      description: draftEdgeDescription.trim(),
-      noPolyDescription: draftNoPolyDescription.trim(),
-      quasiDescription: draftQuasiDescription.trim()
-      ,translatable: draftTranslatable
-    });
+  function commitSelectedEdgeEdit(fields: Omit<EdgeUpdate, 'status'>): boolean {
+    if (!selectedEdge || !sandboxMode || !onSandboxEdgeEdit || !draftEdgeStatus) return false;
+    return onSandboxEdgeEdit(selectedEdge.source, selectedEdge.target, { status: draftEdgeStatus, ...fields });
   }
 
   function commitSelectedEdgeStatus(status: string | null) {
-    const nextStatus = status === 'unknown-both' ? null : status;
-    draftEdgeStatus = nextStatus ?? '';
-    if (nextStatus === 'poly') draftTranslatable = true;
-    statusDropdownOpen = false;
-    commitSelectedEdgeEdit();
+    if (!selectedEdge || !onSandboxEdgeStatusChange) return;
+    const resetsDraft = statusForDisplay(status) === statusForDisplay(baselineStatus);
+    if (!resetsDraft && statusForDisplay(status) === statusForDisplay(draftEdgeStatus)) {
+      statusDropdownOpen = false;
+      return;
+    }
+    if (onSandboxEdgeStatusChange(selectedEdge.source, selectedEdge.target, resetsDraft ? null : status)) {
+      statusDropdownOpen = false;
+    }
+  }
+
+  function commitTranslator(event: Event & { currentTarget: HTMLInputElement }) {
+    const checkbox = event.currentTarget;
+    if (commitSelectedEdgeEdit({ translatable: checkbox.checked })) draftTranslatable = checkbox.checked;
+    else checkbox.checked = draftTranslatable;
   }
 
   function commitSelectedEdgeAssumption(assumption: string) {
-    draftEdgeAssumption = assumption;
-    commitSelectedEdgeEdit();
+    if (commitSelectedEdgeEdit({ assumption })) draftEdgeAssumption = assumption;
   }
 
   function resetSelectedEdgeEdit() {
@@ -307,7 +300,7 @@
   }
 
   function statusForDisplay(status: string | null) {
-    return status || 'unknown-both';
+    return sandboxEdgeDisplayStatus(status, showQuasipolynomialSandboxOptions);
   }
 
   function displayedDraftStatus(fallback?: string) {
@@ -458,7 +451,7 @@
                 <div class="edge-editor">
                   {#if draftEdgeStatus === 'poly' || relation.status === 'poly'}
                     <label class:translator-unavailable={translatorRuledOut} class="translator-choice" title={translatorRuledOut ? 'A polynomial-time translator is ruled out by the current sandbox claims.' : undefined}>
-                      <input type="checkbox" bind:checked={draftTranslatable} disabled={translatorRuledOut} onchange={commitSelectedEdgeEdit} />
+                      <input type="checkbox" checked={draftTranslatable} disabled={translatorRuledOut} onchange={commitTranslator} />
                       Assert a polynomial-time translator
                     </label>
                   {/if}
@@ -472,8 +465,7 @@
                       placeholderText="Click to edit the polynomial lower-bound description."
                       rows={4}
                       onCommit={(nextValue: string) => {
-                        draftNoPolyDescription = nextValue;
-                        commitSelectedEdgeEdit();
+                        if (commitSelectedEdgeEdit({ noPolyDescription: nextValue })) draftNoPolyDescription = nextValue;
                       }}
                       onAddReference={onSandboxReferenceAdd}
                     />
@@ -486,8 +478,7 @@
                       placeholderText="Click to edit the quasipolynomial upper-bound description."
                       rows={4}
                       onCommit={(nextValue: string) => {
-                        draftQuasiDescription = nextValue;
-                        commitSelectedEdgeEdit();
+                        if (commitSelectedEdgeEdit({ quasiDescription: nextValue })) draftQuasiDescription = nextValue;
                       }}
                       onAddReference={onSandboxReferenceAdd}
                     />
@@ -499,8 +490,7 @@
                       placeholderText="Click to edit the relation description."
                       rows={4}
                       onCommit={(nextValue: string) => {
-                        draftEdgeDescription = nextValue;
-                        commitSelectedEdgeEdit();
+                        if (commitSelectedEdgeEdit({ description: nextValue })) draftEdgeDescription = nextValue;
                       }}
                       onAddReference={onSandboxReferenceAdd}
                     />
@@ -590,7 +580,7 @@
                 <div class="edge-editor">
                   {#if draftEdgeStatus === 'poly'}
                     <label class:translator-unavailable={translatorRuledOut} class="translator-choice" title={translatorRuledOut ? 'A polynomial-time translator is ruled out by the current sandbox claims.' : undefined}>
-                      <input type="checkbox" bind:checked={draftTranslatable} disabled={translatorRuledOut} onchange={commitSelectedEdgeEdit} />
+                      <input type="checkbox" checked={draftTranslatable} disabled={translatorRuledOut} onchange={commitTranslator} />
                       Assert a polynomial-time translator
                     </label>
                   {/if}
@@ -602,8 +592,7 @@
                       placeholderText="Click to edit the polynomial lower-bound description."
                       rows={4}
                       onCommit={(nextValue: string) => {
-                        draftNoPolyDescription = nextValue;
-                        commitSelectedEdgeEdit();
+                        if (commitSelectedEdgeEdit({ noPolyDescription: nextValue })) draftNoPolyDescription = nextValue;
                       }}
                       onAddReference={onSandboxReferenceAdd}
                     />
@@ -614,8 +603,7 @@
                       placeholderText="Click to edit the quasipolynomial upper-bound description."
                       rows={4}
                       onCommit={(nextValue: string) => {
-                        draftQuasiDescription = nextValue;
-                        commitSelectedEdgeEdit();
+                        if (commitSelectedEdgeEdit({ quasiDescription: nextValue })) draftQuasiDescription = nextValue;
                       }}
                       onAddReference={onSandboxReferenceAdd}
                     />
@@ -627,8 +615,7 @@
                       placeholderText="Click to edit the relation description."
                       rows={4}
                       onCommit={(nextValue: string) => {
-                        draftEdgeDescription = nextValue;
-                        commitSelectedEdgeEdit();
+                        if (commitSelectedEdgeEdit({ description: nextValue })) draftEdgeDescription = nextValue;
                       }}
                       onAddReference={onSandboxReferenceAdd}
                     />

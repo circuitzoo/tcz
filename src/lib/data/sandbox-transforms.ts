@@ -1,5 +1,6 @@
 import { authoredRelation } from './authored-relation.js';
 import type {
+  DescriptionComponent,
   DirectedSuccinctnessRelation,
   GraphData,
   KCLanguage,
@@ -9,7 +10,7 @@ import type {
 import { cloneDataset } from './transforms.js';
 import { validateDatasetStructure } from './validation/index.js';
 import { propagateImplicitRelations, type PropagationOptions } from './propagation/index.js';
-import { QUERIES, TRANSFORMATIONS } from './operations.js';
+import { QUERIES, TRANSFORMATIONS, displayCodeToSafeKey } from './operations.js';
 import { generateLanguageId } from '../utils/language-id.js';
 import { generateReferenceId } from '../utils/reference-id.js';
 import { parseBibtex } from './references.js';
@@ -115,7 +116,8 @@ export function operationEditId(
   languageId: string,
   operationCode: string
 ): string {
-  return `${operationType}:${languageId}:${operationCode}`;
+  const code = operationType === 'transformation' ? displayCodeToSafeKey(operationCode) : operationCode;
+  return `${operationType}:${languageId}:${code}`;
 }
 
 export function languageEditId(edit: Extract<SandboxEdit, { kind: 'language:new' | 'language:edit' }>): string {
@@ -157,11 +159,12 @@ function getOperationSupport(
 ): KCOpSupport | null {
   const language = data.languages.find((item) => item.id === languageId);
   if (!language) return null;
-  const operation = operationType === 'query' ? QUERIES[operationCode] : TRANSFORMATIONS[operationCode];
+  const code = operationType === 'transformation' ? displayCodeToSafeKey(operationCode) : operationCode;
+  const operation = operationType === 'query' ? QUERIES[code] : TRANSFORMATIONS[code];
   const map = operationType === 'query'
     ? language.properties?.queries
     : language.properties?.transformations;
-  return map?.[operationCode] ?? map?.[operation?.code ?? ''] ?? null;
+  return map?.[code] ?? map?.[operation?.code ?? ''] ?? null;
 }
 
 function operationSignature(
@@ -388,31 +391,26 @@ function applyEdgeEdit(data: GraphData, edit: Extract<SandboxEdit, { kind: 'edge
     return;
   }
 
-  const noPolyText = edgeNoPolyDescriptionForEdit(edit, existing, status);
-  const quasiText = edgeQuasiDescriptionForEdit(edit, existing, status);
   const descriptionText = edgeDescriptionForEdit(edit, existing, status);
-  const assumptionText = hasOwn(edit, 'assumption')
+  let assumptionText = hasOwn(edit, 'assumption')
     ? cleanOptionalText(edit.assumption)
-    : existing?.assumption;
+    : existing?.status === status ? existing.assumption : undefined;
   const relation: DirectedSuccinctnessRelation = {
     status,
-    refs: [...(edit.refs ?? existing?.refs ?? [])],
+    refs: [...(edit.refs ?? (existing?.status === status ? existing.refs : []))],
     ...(descriptionText ? { description: descriptionText } : {}),
     derived: false
   };
-  if (status === 'no-poly-quasi' && noPolyText) {
-    relation.noPolyDescription = {
-      description: noPolyText,
-      refs: [...(edit.refs ?? existing?.noPolyDescription?.refs ?? existing?.refs ?? [])],
-      derived: false
-    };
-  }
-  if (status === 'no-poly-quasi' && quasiText) {
-    relation.quasiDescription = {
-      description: quasiText,
-      refs: [...(edit.refs ?? existing?.quasiDescription?.refs ?? existing?.refs ?? [])],
-      derived: false
-    };
+  if (status === 'no-poly-quasi') {
+    // An empty justification still represents a declared bound. Keeping both
+    // components prevents authoredRelation from projecting the edit to one bound.
+    const lower = sandboxEdgeComponent(edit, existing, 'noPolyDescription', 'no-poly-unknown-quasi');
+    const upper = sandboxEdgeComponent(edit, existing, 'quasiDescription', 'unknown-poly-quasi');
+    relation.noPolyDescription = lower;
+    relation.quasiDescription = upper;
+    relation.refs = [...new Set([...lower.refs, ...upper.refs])];
+    const assumptions = new Set([lower.assumption, upper.assumption].filter(Boolean));
+    assumptionText = [...assumptions].join(' AND ') || undefined;
   }
   if (assumptionText) {
     relation.assumption = assumptionText;
@@ -420,6 +418,29 @@ function applyEdgeEdit(data: GraphData, edit: Extract<SandboxEdit, { kind: 'edge
 
   data.adjacencyMatrix.matrix[sourceIdx][targetIdx] = relation;
   setSandboxTranslatability(data, edit, status, assumptionText);
+}
+
+function sandboxEdgeComponent(
+  edit: Extract<SandboxEdit, { kind: 'edge' }>,
+  existing: DirectedSuccinctnessRelation | null,
+  field: 'noPolyDescription' | 'quasiDescription',
+  standaloneStatus: 'no-poly-unknown-quasi' | 'unknown-poly-quasi'
+): DescriptionComponent {
+  const prior = existing?.status === standaloneStatus ? existing : existing?.[field];
+  // A missing assumption on an existing component inherits its parent's.
+  // A new component has no such assumption, and null marks an unconditional bound.
+  const priorAssumption = prior?.assumption === undefined && prior ? existing?.assumption : prior?.assumption;
+  const assumption = hasOwn(edit, 'assumption') ? cleanOptionalText(edit.assumption)
+    : priorAssumption;
+  const description = field === 'noPolyDescription'
+    ? edgeNoPolyDescriptionForEdit(edit, existing)
+    : edgeQuasiDescriptionForEdit(edit, existing);
+  return {
+    description: description ?? '',
+    refs: [...(edit.refs ?? prior?.refs ?? [])],
+    assumption: assumption ?? null,
+    derived: false
+  };
 }
 
 function normalizeSandboxEdgeStatus(
@@ -447,10 +468,8 @@ function edgeDescriptionForEdit(
 
 function edgeNoPolyDescriptionForEdit(
   edit: Extract<SandboxEdit, { kind: 'edge' }>,
-  existing: DirectedSuccinctnessRelation | null,
-  status: string
+  existing: DirectedSuccinctnessRelation | null
 ): string | undefined {
-  if (status !== 'no-poly-quasi') return undefined;
   if (hasOwn(edit, 'noPolyDescription')) {
     const text = cleanOptionalText(edit.noPolyDescription);
     const quasiText = hasOwn(edit, 'quasiDescription') ? cleanOptionalText(edit.quasiDescription) : undefined;
@@ -466,10 +485,8 @@ function edgeNoPolyDescriptionForEdit(
 
 function edgeQuasiDescriptionForEdit(
   edit: Extract<SandboxEdit, { kind: 'edge' }>,
-  existing: DirectedSuccinctnessRelation | null,
-  status: string
+  existing: DirectedSuccinctnessRelation | null
 ): string | undefined {
-  if (status !== 'no-poly-quasi') return undefined;
   if (hasOwn(edit, 'quasiDescription')) {
     const text = cleanOptionalText(edit.quasiDescription);
     if (text) return text;
@@ -492,23 +509,23 @@ function applyOperationEdit(data: GraphData, edit: Extract<SandboxEdit, { kind: 
   const supportMap = edit.operationType === 'query'
     ? (language.properties.queries ??= {})
     : (language.properties.transformations ??= {});
-  const operation = edit.operationType === 'query'
-    ? QUERIES[edit.operationCode]
-    : TRANSFORMATIONS[edit.operationCode];
-  const displayCode = operation?.code;
+  const operationCode = edit.operationType === 'transformation' ? displayCodeToSafeKey(edit.operationCode) : edit.operationCode;
+  const operation = edit.operationType === 'query' ? QUERIES[operationCode] : TRANSFORMATIONS[operationCode];
+  if (!operation) throw new Error(`Unknown ${edit.operationType} "${edit.operationCode}".`);
+  const displayCode = operation.code;
+  const existing = supportMap[operationCode] ?? (displayCode ? supportMap[displayCode] : undefined);
 
   const complexity = normalizeSandboxOperationComplexity(edit.complexity);
   if (!complexity) {
-    delete supportMap[edit.operationCode];
+    delete supportMap[operationCode];
     if (displayCode) delete supportMap[displayCode];
     return;
   }
 
-  if (displayCode && displayCode !== edit.operationCode) {
+  if (displayCode && displayCode !== operationCode) {
     delete supportMap[displayCode];
   }
 
-  const existing = supportMap[edit.operationCode] ?? (displayCode ? supportMap[displayCode] : undefined);
   const refs = edit.refs !== undefined ? [...edit.refs] : [...(existing?.refs ?? [])];
   const description = hasOwn(edit, 'description')
     ? cleanOptionalText(edit.description)
@@ -519,7 +536,7 @@ function applyOperationEdit(data: GraphData, edit: Extract<SandboxEdit, { kind: 
     ? cleanOptionalText(edit.assumption)
     : existing?.assumption;
 
-  supportMap[edit.operationCode] = {
+  supportMap[operationCode] = {
     ...(description ? { description } : {}),
     complexity,
     refs,
@@ -568,8 +585,9 @@ export function applySandboxEdits(
   const directEdgeIds = getDirectSandboxEdgeIds(edits);
   const directOperationCellIds = getDirectSandboxOperationCellIds(edits);
 
+  let merged = base;
   try {
-    const merged = cloneDataset(base);
+    merged = cloneDataset(base);
 
     for (const edit of edits) {
       if (edit.kind === 'reference') applyReferenceEdit(merged, edit);
@@ -620,7 +638,7 @@ export function applySandboxEdits(
     const message = error instanceof Error ? error.message : String(error);
     return {
       ok: false,
-      error: formatSandboxError(message, base),
+      error: formatSandboxError(message, merged),
       changedEdgeIds: new Set(),
       changedOperationCellIds: new Set(),
       directEdgeIds,
