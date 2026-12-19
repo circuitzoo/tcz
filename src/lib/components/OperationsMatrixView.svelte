@@ -136,7 +136,8 @@
   ): KCOpEntry | null {
     const sourceLanguage = sourceData === graphData
       ? language
-      : sourceData.languages.find((candidate) => candidate.id === language.id) ?? language;
+      : sourceData.languages.find((candidate) => candidate.id === language.id);
+    if (!sourceLanguage) return null;
     const supportMap = operationType === 'queries'
       ? sourceLanguage.properties.queries
       : sourceLanguage.properties.transformations;
@@ -150,15 +151,10 @@
     if (!support) return null;
     
     return {
+      ...support,
       code: opDef.code,
       label: opDef.label,
-      complexity: support.complexity,
-      assumption: support.assumption,
-      refs: support.refs ?? [],
-      description: support.description,
-      derived: support.derived,
-      dimmed: support.dimmed,
-      explicit: support.explicit
+      refs: support.refs ?? []
     };
   }
 

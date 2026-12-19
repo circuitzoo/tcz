@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { initialGraphData } from '../src/lib/data/index.js';
-import { applySandboxEdits, type SandboxEdit } from '../src/lib/data/sandbox-transforms.js';
+import { applySandboxEdits, operationEditId, type SandboxEdit } from '../src/lib/data/sandbox-transforms.js';
 import { propagateImplicitRelations } from '../src/lib/data/propagation/index.js';
 import type { DirectedSuccinctnessRelation, GraphData, KCTranslatabilityMatrix } from '../src/lib/types.js';
 
@@ -14,6 +14,28 @@ const id = (name: string) => {
   assert.ok(result, name);
   return result;
 };
+
+for (const [from, to, status, existingComponent, newComponent] of [
+  ['d-DNNF', 'uFBDD', 'no-poly-unknown-quasi', 'noPolyDescription', 'quasiDescription'],
+  ['cSDD', 'nFBDD', 'unknown-poly-quasi', 'quasiDescription', 'noPolyDescription']
+] as const) {
+  const sourceId = id(from);
+  const targetId = id(to);
+  const baselineRelation = size(initialGraphData, sourceId, targetId);
+  assert.equal(baselineRelation?.status, status);
+  const edit: SandboxEdit = { kind: 'edge', sourceId, targetId, status: 'no-poly-quasi' };
+  for (const proofMode of ['eager', 'lazy'] as const) {
+    const result = applySandboxEdits(initialGraphData, [edit], { proofMode });
+    assert.ok(result.ok, result.ok ? '' : result.error);
+    const relation = size(result.graphData, sourceId, targetId);
+    assert.equal(relation?.status, 'no-poly-quasi');
+    assert.deepEqual(relation[existingComponent]?.refs, baselineRelation.refs);
+    assert.equal(relation[newComponent]?.description, '');
+    assert.deepEqual(relation[newComponent]?.refs, []);
+    assert.notEqual(translation(result.graphData, sourceId, targetId)?.status, 'poly');
+  }
+  assert.equal(size(initialGraphData, sourceId, targetId)?.status, status);
+}
 
 const withdrawn: [string, string, string | undefined][] = [
   ['dec-SDNNF', 'OBDD', 'no-poly-unknown-quasi'],
@@ -101,6 +123,37 @@ const conflict = applySandboxEdits(baseline, [...edits,
 assert.ok(!conflict.ok && /must have poly|both/i.test(conflict.error));
 assert.equal(JSON.stringify(baseline), before);
 assert.ok(!applySandboxEdits(baseline, [{ ...sizeOnly, sourceId: 'invalid' }]).ok);
+
+const conditionalSandboxBase = blank();
+conditionalSandboxBase.adjacencyMatrix.matrix[0][1] = {
+  status: 'unknown-poly-quasi', assumption: 'H', refs: ['Amarilli_2020'], description: 'Conditional upper bound.'
+};
+const conditionalDraft = applySandboxEdits(conditionalSandboxBase, [{
+  kind: 'edge', sourceId: a, targetId: b, status: 'no-poly-quasi', noPolyDescription: 'Unconditional lower bound.'
+}]);
+assert.ok(conditionalDraft.ok, conditionalDraft.ok ? '' : conditionalDraft.error);
+const mixedDraft = size(conditionalDraft.graphData, a, b);
+assert.equal(mixedDraft?.status, 'no-poly-quasi');
+assert.equal(mixedDraft.noPolyDescription?.assumption, null);
+assert.equal(mixedDraft.quasiDescription?.assumption, 'H');
+assert.equal(mixedDraft.quasiDescription?.description, 'Conditional upper bound.');
+assert.deepEqual(mixedDraft.quasiDescription?.refs, ['Amarilli_2020']);
+
+const legacyOperations = blank();
+legacyOperations.languages[0].properties.transformations = {
+  '∨BC': { complexity: 'poly', assumption: 'H', description: 'Prior justification.', refs: ['Amarilli_2020'] }
+};
+const operationDraft = applySandboxEdits(legacyOperations, [{
+  kind: 'operation', operationType: 'transformation', languageId: a, operationCode: '∨BC',
+  complexity: 'poly', assumption: 'Stronger hypothesis'
+}]);
+assert.ok(operationDraft.ok, operationDraft.ok ? '' : operationDraft.error);
+const updatedTransformations = operationDraft.graphData.languages[0].properties.transformations;
+assert.equal(updatedTransformations?.['∨BC'], undefined);
+assert.equal(updatedTransformations?.OR_BC?.assumption, 'Stronger hypothesis');
+assert.equal(updatedTransformations?.OR_BC?.description, 'Prior justification.');
+assert.deepEqual(updatedTransformations?.OR_BC?.refs, ['Amarilli_2020']);
+assert.deepEqual([...operationDraft.directOperationCellIds], [operationEditId('transformation', a, 'OR_BC')]);
 
 const split = blank();
 const put = (from: number, to: number, status: string, assumption?: string) => {
