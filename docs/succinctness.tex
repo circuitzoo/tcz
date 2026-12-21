@@ -162,6 +162,17 @@ The $ANY_n$ function $\bigvee_{i=1}^nx_i$ can be represented in $O(n)$ as a \lan
 \end{succinctnessclaim}
 
 \begin{succinctnessclaim}
+\source{\langref{d-DNNF}}
+\target{\langref{uFBDD}}
+\status{\nopolyquasi}
+\begin{description}
+\compilespoly{\langfam{dec-SDNNF}{T}}{\langfam{d-SDNNF}{T}}. \compilespoly{\langfam{d-SDNNF}{T}}{\langref{d-SDNNF}}. \compilespoly{\langref{d-SDNNF}}{\langref{d-DNNF}}. \nocompilespoly{\langfam{dec-SDNNF}{T}}{\langref{nFBDD}}. \compilespoly{\langref{uFBDD}}{\langref{nFBDD}}. If \langref{d-DNNF} could be represented in \langref{uFBDD} with polynomial size, this would contradict \nocompilespoly{\langfam{dec-SDNNF}{T}}{\langref{nFBDD}}. Therefore \nocompilespoly{\langref{d-DNNF}}{\langref{uFBDD}}.
+
+As proved by \citep[Proposition 1]{BolligButtkus2018}, the quasipolynomial simulation of \citep{Beame_2015} applied to a d-DNNF yields an equivalent uFBDD.
+\end{description}
+\end{succinctnessclaim}
+
+\begin{succinctnessclaim}
 \source{\langref{d-SDNNF}}
 \target{\langref{d-DNNF}}
 \status{\poly}
@@ -193,7 +204,7 @@ As defined by \citet{Pipatsrisawat_Darwiche_2010}, \langref{d-SDNNF} is exactly 
 \target{\langref{uOBDD}}
 \status{\unknownpolyquasi}
 \begin{description}
-The simulation of \citet[Sections 4 and 5]{Bollig_2019} takes quasipolynomial time and preserves the number of accepting paths per satisfying assignment as the number of accepting certificates of the source. Determinism makes this number one, so the result is an \langref{uOBDD}. See also the unambiguous case of \citet[Proposition 3.9]{Amarilli_2020}.
+
 \end{description}
 \end{succinctnessclaim}
 
@@ -229,7 +240,7 @@ For any fixed vtree $T$, \langfam{d-SDNNF}{T} is exactly the subset of \langfam{
 \target{\langfam{uOBDD}{<}}
 \status{\unknownpolyquasi}
 \begin{description}
-For each infinite vtree $T$, \citet[Theorem 1 and Appendix D]{kahdian2027tractable} choose a single compatible light-first order. At stages with $N_k=2^{2^k}$ leaves, they preserve previous orientations and orient new nodes by leaf count. The simulation reads the finite stage vtree included with the input and includes the resulting finite order with its output. With joint input size $S$ it takes $S^{O(\log S)}$ time. Determinism makes the accepting paths unambiguous, yielding \langfam{uOBDD}{<} for that order.
+
 \end{description}
 \end{succinctnessclaim}
 
@@ -302,7 +313,7 @@ Fix any variable order $<$. Each term of a \langref{DNF} can be represented as a
 \target{\langref{nFBDD}}
 \status{\unknownpolyquasi}
 \begin{description}
-\citet[Section 5]{Beame_2015} simulate DNNFs by nondeterministic free binary decision diagrams in quasipolynomial time.
+
 \end{description}
 \end{succinctnessclaim}
 
@@ -671,7 +682,7 @@ As defined by \citet{Amarilli_2020}, a structured \langref{DNNF} is a triple of 
 \target{\langref{nOBDD}}
 \status{\unknownpolyquasi}
 \begin{description}
-\citet[Section 4]{Bollig_2019} construct an equivalent \langref{nOBDD} in quasipolynomial time. See also the nondeterministic case of \citet[Proposition 3.9]{Amarilli_2020}.
+
 \end{description}
 \end{succinctnessclaim}
 
@@ -689,7 +700,7 @@ As defined by \citet{Amarilli_2020}, a structured \langref{DNNF} is a triple of 
 \target{\langfam{nOBDD}{<}}
 \status{\unknownpolyquasi}
 \begin{description}
-For each infinite vtree $T$, \citet[Theorem 1 and Appendix D]{kahdian2027tractable} choose a single compatible light-first order. At stages with $N_k=2^{2^k}$ leaves, they preserve previous orientations and orient new nodes by leaf count. The simulation reads the finite stage vtree included with the input and includes the resulting finite order with its output. The stage construction bounds the number of pending heavy branches by $O(\log N_k)$, so compilation takes $S^{O(\log S)}$ time for joint input size $S$.
+
 \end{description}
 \end{succinctnessclaim}
 
@@ -896,7 +907,7 @@ As defined by \citet{Amarilli_2020}, \langref{dec-DNNF} is the subset of \langre
 \target{\langref{FBDD}}
 \status{\unknownpolyquasi}
 \begin{description}
-\citet[Corollary 3.2]{Beame_2013} give a quasipolynomial-time simulation of decision-DNNFs by free binary decision diagrams. See also \citet[Proposition 3.5]{Amarilli_2020}.
+
 \end{description}
 \end{succinctnessclaim}
 
@@ -932,7 +943,7 @@ For any fixed vtree $T$, \langfam{dec-SDNNF}{T} is the subset of \langfam{d-SDNN
 \target{\langref{nFBDD}}
 \status{\nopolyunknownquasi}
 \begin{description}
-\citet[Proposition 3.10]{Amarilli_2020} construct polynomial-size decision structured circuits over a sequence of vtrees whose functions require superpolynomial size in every \langref{nFBDD}. The same family witnesses the common lower bound with the source vtrees from the construction.
+
 \end{description}
 \end{succinctnessclaim}
 
