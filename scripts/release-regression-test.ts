@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { initialGraphData } from '../src/lib/data/index.js';
+import { authoredRelation } from '../src/lib/data/authored-relation.js';
 import { applySandboxEdits, operationEditId, type SandboxEdit } from '../src/lib/data/sandbox-transforms.js';
 import { propagateImplicitRelations } from '../src/lib/data/propagation/index.js';
 import type { DirectedSuccinctnessRelation, GraphData, KCTranslatabilityMatrix } from '../src/lib/types.js';
@@ -16,7 +17,7 @@ const id = (name: string) => {
 };
 
 for (const [from, to, status, existingComponent, newComponent] of [
-  ['d-DNNF', 'uFBDD', 'no-poly-unknown-quasi', 'noPolyDescription', 'quasiDescription'],
+  ['MODS', 'PI', 'no-poly-unknown-quasi', 'noPolyDescription', 'quasiDescription'],
   ['cSDD', 'nFBDD', 'unknown-poly-quasi', 'quasiDescription', 'noPolyDescription']
 ] as const) {
   const sourceId = id(from);
@@ -35,6 +36,29 @@ for (const [from, to, status, existingComponent, newComponent] of [
     assert.notEqual(translation(result.graphData, sourceId, targetId)?.status, 'poly');
   }
   assert.equal(size(initialGraphData, sourceId, targetId)?.status, status);
+}
+
+// Contribution replay uses lazy propagation before projecting the authored claims back to LaTeX.
+const contribution = applySandboxEdits(initialGraphData, [{
+  kind: 'reference', bibtex: '@misc{ContributionRegression, title={Contribution regression}, year={2027}}'
+}]);
+assert.ok(contribution.ok, contribution.ok ? '' : contribution.error);
+for (const [from, to] of [
+  ['d-SDNNF', 'uOBDD'],
+  ['d-SDNNF$_T$', 'uOBDD$_<$'],
+  ['DNNF', 'nFBDD'],
+  ['SDNNF', 'nOBDD'],
+  ['SDNNF$_T$', 'nOBDD$_<$'],
+  ['dec-DNNF', 'FBDD'],
+  ['dec-SDNNF$_T$', 'nFBDD']
+]) {
+  const before = authoredRelation(size(initialGraphData, id(from), id(to)));
+  const after = authoredRelation(size(contribution.graphData, id(from), id(to)));
+  assert.ok(before?.description, `${from} → ${to} must have an authored justification`);
+  assert.equal(after?.description, before.description, `${from} → ${to} must preserve the authored justification`);
+  assert.deepEqual(after?.refs, before.refs);
+  assert.equal(after?.status, before.status);
+  assert.equal(after?.assumption, before.assumption);
 }
 
 const withdrawn: [string, string, string | undefined][] = [
@@ -138,6 +162,19 @@ assert.equal(mixedDraft.noPolyDescription?.assumption, null);
 assert.equal(mixedDraft.quasiDescription?.assumption, 'H');
 assert.equal(mixedDraft.quasiDescription?.description, 'Conditional upper bound.');
 assert.deepEqual(mixedDraft.quasiDescription?.refs, ['Amarilli_2020']);
+
+const conditionalReplay = structuredClone(conditionalSandboxBase);
+conditionalReplay.adjacencyMatrix.matrix[0][2] = { status: 'no-poly-unknown-quasi', refs: [] };
+conditionalReplay.adjacencyMatrix.matrix[1][2] = { status: 'poly', refs: [] };
+const combinedReplay = size(propagateImplicitRelations(conditionalReplay, { proofMode: 'lazy' }), a, b);
+assert.equal(combinedReplay?.status, 'no-poly-quasi');
+assert.equal(combinedReplay.noPolyDescription?.derived, true);
+assert.equal(combinedReplay.noPolyDescription?.assumption, null);
+const replayedAuthoredBound = authoredRelation(combinedReplay);
+assert.equal(replayedAuthoredBound?.status, 'unknown-poly-quasi');
+assert.equal(replayedAuthoredBound.assumption, 'H');
+assert.equal(replayedAuthoredBound.description, 'Conditional upper bound.');
+assert.deepEqual(replayedAuthoredBound.refs, ['Amarilli_2020']);
 
 const legacyOperations = blank();
 legacyOperations.languages[0].properties.transformations = {
