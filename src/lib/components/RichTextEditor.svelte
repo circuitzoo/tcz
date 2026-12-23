@@ -13,7 +13,7 @@
   } from '$lib/types.js';
   import { QUERIES, TRANSFORMATIONS, resolveLanguageProperties } from '$lib/data/operations.js';
   import { extractCitationKeys } from '$lib/utils/math-text.js';
-  import { parseBibtex } from '$lib/data/references.js';
+  import { getGlobalRefNumber, parseBibtex } from '$lib/data/references.js';
 
   type ToolPanel = 'reference' | 'language' | 'relation' | 'operation' | null;
 
@@ -114,10 +114,9 @@
       .slice(0, 8);
   });
 
-  const unresolvedCitationKeys = $derived.by(() => {
-    const known = new Set((graphData.references ?? []).map((reference) => reference.id));
-    return extractCitationKeys(draft).filter((key) => !known.has(key));
-  });
+  const unresolvedCitationKeys = $derived(
+    extractCitationKeys(draft).filter((key) => getGlobalRefNumber(key, graphData.references) === null)
+  );
 
   $effect(() => {
     if (!editing) {
@@ -353,7 +352,9 @@
     }
 
     const parsed = parseBibtex(bibtex);
-    const referenceId = onAddReference?.(bibtex) ?? (parsed.id !== 'unknown' ? parsed.id : null);
+    const referenceId = onAddReference
+      ? onAddReference(bibtex)
+      : parsed.id !== 'unknown' ? parsed.id : null;
     if (!referenceId) {
       referenceError = 'Could not create a reference key from that BibTeX entry.';
       return;
@@ -691,7 +692,7 @@
 {:else}
   <button type="button" class="rendered-field" onclick={openEditor}>
     {#if value?.trim()}
-      <MathText text={value} className="inline" />
+      <MathText text={value} {graphData} className="inline" />
     {:else}
       <span class="empty-placeholder">{placeholderText}</span>
     {/if}

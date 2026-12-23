@@ -124,9 +124,13 @@ allReferences.forEach((ref, idx) => {
 });
 
 /**
- * Get the global reference number (1-based) for a reference ID.
+ * Get a reference number (1-based), including a draft reference in the active catalog.
  * Returns null if the reference is not found.
  */
-export function getGlobalRefNumber(id: string): number | null {
-  return globalRefIndexMap.get(id) ?? globalRefIndexMap.get(id.toLowerCase()) ?? null;
+export function getGlobalRefNumber(id: string, catalog?: readonly KCReference[]): number | null {
+  const key = id.toLowerCase();
+  const canonical = globalRefIndexMap.get(id) ?? globalRefIndexMap.get(key);
+  if (canonical !== undefined) return canonical;
+  const draftIndex = catalog?.findIndex((reference) => reference.id.toLowerCase() === key) ?? -1;
+  return draftIndex < 0 ? null : draftIndex + 1;
 }
