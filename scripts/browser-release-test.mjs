@@ -187,6 +187,31 @@ try {
       await pink.waitFor();
       await yellow.waitFor();
 
+      await page.getByRole('button', { name: 'Queries', exact: true }).click();
+      await page.getByRole('button', { name: 'Edit NNF CO', exact: true }).click();
+      await proof.locator('.rendered-field').click();
+      const source = proof.locator('.cm-content');
+      await source.fill('Draft citation test. ');
+      await proof.getByTitle('Insert reference', { exact: true }).click();
+      await proof.getByPlaceholder('key', { exact: true }).click();
+      await proof.getByRole('button', { name: 'Add new reference', exact: true }).click();
+      const newReference = page.getByRole('dialog', { name: 'New Reference' });
+      await newReference.getByPlaceholder('@article{...}').fill(
+        '@misc{Sandbox_Citation_QA, title={Sandbox citation regression}, year={2027}}'
+      );
+      await newReference.getByRole('button', { name: 'Add Reference', exact: true }).click();
+      await proof.getByRole('button', { name: 'Insert citation', exact: true }).click();
+      await proof.getByRole('button', { name: 'Preview', exact: true }).click();
+      const preview = proof.locator('.rendered-field').filter({ hasText: /Draft citation test\.\s*\[\d+\]/ });
+      await preview.waitFor();
+      const citation = preview.locator('[data-citation-key="Sandbox_Citation_QA"]');
+      const citationNumber = (await citation.textContent()).trim();
+      assert.match(citationNumber, /^\d+$/);
+      await proof.getByTitle('Reference ' + citationNumber, { exact: true }).waitFor();
+      await proof.getByRole('link', { name: 'Sandbox citation regression', exact: true }).waitFor();
+      await page.locator('.sandbox-reset').click();
+      await page.getByRole('button', { name: 'Succinctness', exact: true }).click();
+
       await page.getByTitle('Add language', { exact: true }).click();
       const newLanguage = page.getByRole('dialog', { name: 'New Language' });
       const add = newLanguage.getByRole('button', { name: 'Add Language', exact: true });

@@ -185,7 +185,7 @@
     }
     
     // Sort by global reference number
-    refs.sort((a, b) => (getGlobalRefNumber(a.id) ?? Infinity) - (getGlobalRefNumber(b.id) ?? Infinity));
+    refs.sort((a, b) => (getGlobalRefNumber(a.id, graphData.references) ?? Infinity) - (getGlobalRefNumber(b.id, graphData.references) ?? Infinity));
     
     return refs;
   });
@@ -290,7 +290,7 @@
           </div>
         {/if}
 
-        <ReferenceList references={cellReferences} bind:anchorElement={referencesSection} />
+        <ReferenceList references={cellReferences} catalog={graphData.references} bind:anchorElement={referencesSection} />
       </div>
     {:else if selectedOperation}
       <!-- Show operation info only -->
