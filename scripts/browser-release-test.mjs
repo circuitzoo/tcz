@@ -11,12 +11,12 @@ const server = process.env.TCZ_TEST_URL ? null : spawn(process.execPath,
   { stdio: 'inherit' });
 const reportDir = process.env.TCZ_TEST_SCREENSHOTS;
 const dispatchUrl = 'https://api.github.com/repos/circuitzoo/tcz/dispatches';
-const pinkRelationTitle = /^d-DNNF → uFBDD: No Poly, Quasi Unknown/;
-const orangeRelationTitle = /^d-DNNF → uFBDD: No Poly, Quasi Exists/;
+const pinkRelationTitle = /^MODS → PI: No Poly, Quasi Unknown/;
+const orangeRelationTitle = /^MODS → PI: No Poly, Quasi Exists/;
 
 async function strengthenPinkRelation(page) {
   await page.getByTitle(pinkRelationTitle).click();
-  await page.getByRole('menu', { name: 'Sandbox status for d-DNNF to uFBDD' })
+  await page.getByRole('menu', { name: 'Sandbox status for MODS to PI' })
     .getByRole('button', { name: 'No Poly, Quasi Exists', exact: true }).click();
 }
 

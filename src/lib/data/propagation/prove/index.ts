@@ -173,9 +173,9 @@ function certifiedMetadata(certified: CertifiedMap, atoms: Atom[]): Pick<FactMet
   };
 }
 
-function reusableMetadata(context: FactContext, atom: Atom): FactMetadata | undefined {
-  if (context.authored.has(atomKey(atom))) return undefined;
-  return context.oldProofs.get(atomKey(atom));
+function candidateMetadata(context: FactContext, atom: Atom): FactMetadata | undefined {
+  const key = atomKey(atom);
+  return context.authored.get(key) ?? context.oldProofs.get(key);
 }
 
 function validateOldProof(
@@ -1091,10 +1091,10 @@ export function serializeCandidateFacts(
       const leQOrigin = leQ ? getOrigin(tables, edgeAtom('leQ', i, j)) : undefined;
       const notLePOrigin = notLeP ? getOrigin(tables, edgeAtom('notLeP', i, j)) : undefined;
       const notLeQOrigin = notLeQ ? getOrigin(tables, edgeAtom('notLeQ', i, j)) : undefined;
-      const lePMetadata = leP ? reusableMetadata(context, edgeAtom('leP', i, j)) : undefined;
-      const leQMetadata = leQ ? reusableMetadata(context, edgeAtom('leQ', i, j)) : undefined;
-      const notLePMetadata = notLeP ? reusableMetadata(context, edgeAtom('notLeP', i, j)) : undefined;
-      const notLeQMetadata = notLeQ ? reusableMetadata(context, edgeAtom('notLeQ', i, j)) : undefined;
+      const lePMetadata = leP ? candidateMetadata(context, edgeAtom('leP', i, j)) : undefined;
+      const leQMetadata = leQ ? candidateMetadata(context, edgeAtom('leQ', i, j)) : undefined;
+      const notLePMetadata = notLeP ? candidateMetadata(context, edgeAtom('notLeP', i, j)) : undefined;
+      const notLeQMetadata = notLeQ ? candidateMetadata(context, edgeAtom('notLeQ', i, j)) : undefined;
       data.adjacencyMatrix.matrix[i][j] = candidateRelation(status, {
         origins: status === 'poly'
           ? [lePOrigin]
@@ -1160,7 +1160,7 @@ export function serializeCandidateFacts(
       const origin = getOrigin(tables, atom);
       const batchIndex = context.batchSources.get(atomKey(atom))?.[0];
       const batch = batchIndex === undefined ? undefined : context.batches[batchIndex];
-      const metadata = reusableMetadata(context, atom);
+      const metadata = candidateMetadata(context, atom);
       map[op] = {
         complexity,
         refs: metadata?.refs ?? [],
@@ -1204,8 +1204,12 @@ function candidateRelation(
     ...(relationProofMetadata?.proof && { proof: relationProofMetadata.proof }),
     ...(status === 'no-poly-quasi'
       ? {
-          noPolyDescription: componentFromMetadata(metadata.noPolyMetadata, metadata.noPolyOrigin ?? origin),
-          quasiDescription: componentFromMetadata(metadata.quasiMetadata, metadata.quasiOrigin ?? origin)
+          noPolyDescription: componentFromMetadata(
+            metadata.noPolyMetadata, metadata.noPolyOrigin ?? origin, Boolean(metadata.quasiMetadata?.assumption)
+          ),
+          quasiDescription: componentFromMetadata(
+            metadata.quasiMetadata, metadata.quasiOrigin ?? origin, Boolean(metadata.noPolyMetadata?.assumption)
+          )
         }
       : {})
   };
@@ -1230,10 +1234,11 @@ function combinedSplitRelationMetadata(
   };
 }
 
-function componentFromMetadata(metadata: FactMetadata | undefined, origin: FactOrigin) {
+function componentFromMetadata(metadata: FactMetadata | undefined, origin: FactOrigin, otherComponentIsConditional: boolean) {
   return {
     description: metadata?.description ?? '',
     refs: metadata?.refs ?? [],
+    ...(metadata?.assumption || otherComponentIsConditional ? { assumption: metadata?.assumption ?? null } : {}),
     derived: origin === 'derived',
     origin,
     ...(metadata?.proof && { proof: metadata.proof })
@@ -1260,12 +1265,5 @@ function relationFromFact(status: string, fact: CertifiedFact) {
 }
 
 function descriptionComponent(fact: CertifiedFact, otherComponentIsConditional: boolean) {
-  return {
-    description: fact.description ?? '',
-    refs: fact.refs,
-    ...(fact.assumption || otherComponentIsConditional ? { assumption: fact.assumption ?? null } : {}),
-    derived: fact.origin === 'derived',
-    origin: fact.origin,
-    ...(fact.proof && { proof: fact.proof })
-  };
+  return componentFromMetadata(fact, fact.origin, otherComponentIsConditional);
 }
