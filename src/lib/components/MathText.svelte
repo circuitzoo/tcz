@@ -132,7 +132,7 @@
     }
 
     if (containsCitations(html)) {
-      html = renderTextWithCitations(html, getGlobalRefNumber);
+      html = renderTextWithCitations(html, (id) => getGlobalRefNumber(id, graphData?.references));
     }
     
     return graphData ? html : cacheProcessedHtml(cacheKey, html);

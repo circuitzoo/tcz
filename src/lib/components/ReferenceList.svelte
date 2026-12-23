@@ -4,9 +4,11 @@
 
   let {
     references,
+    catalog,
     anchorElement = $bindable<HTMLElement | null>(null)
   }: {
     references: KCReference[];
+    catalog: readonly KCReference[];
     anchorElement?: HTMLElement | null;
   } = $props();
 
@@ -35,10 +37,11 @@
     </h6>
     <ol class="space-y-2">
       {#each references as ref}
+        {@const number = getGlobalRefNumber(ref.id, catalog) ?? '?'}
         <li class="text-xs text-gray-700">
           <div class="flex items-start gap-1.5">
-            <span class="font-semibold text-gray-900" title={`Reference ${getGlobalRefNumber(ref.id) ?? '?'}`}>
-              [{getGlobalRefNumber(ref.id) ?? '?'}]
+            <span class="font-semibold text-gray-900" title={`Reference ${number}`}>
+              [{number}]
             </span>
             <div class="flex-1 min-w-0">
               <a class="underline text-blue-600 hover:text-blue-800 break-words" href={ref.href} target="_blank" rel="noreferrer noopener">{ref.title}</a>

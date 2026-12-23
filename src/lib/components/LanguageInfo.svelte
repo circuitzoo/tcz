@@ -160,7 +160,7 @@
     }
     
     // Sort by global reference number
-    refs.sort((a, b) => (getGlobalRefNumber(a.id) ?? Infinity) - (getGlobalRefNumber(b.id) ?? Infinity));
+    refs.sort((a, b) => (getGlobalRefNumber(a.id, graphData.references) ?? Infinity) - (getGlobalRefNumber(b.id, graphData.references) ?? Infinity));
     
     return refs;
   });
@@ -294,8 +294,8 @@
                             tabindex="0"
                             onclick={scrollToReferences}
                             onkeydown={(e) => e.key === 'Enter' && scrollToReferences(e)}
-                            title={`View reference ${getGlobalRefNumber(refId) ?? '?'}`}
-                          >[{getGlobalRefNumber(refId) ?? '?'}]</span>{/each}{/if}
+                            title={`View reference ${getGlobalRefNumber(refId, graphData.references) ?? '?'}`}
+                          >[{getGlobalRefNumber(refId, graphData.references) ?? '?'}]</span>{/each}{/if}
                     </div>
                     {#if op.assumption}
                       <div class="text-xs text-gray-500">
@@ -318,7 +318,7 @@
           {@render operationSection('Transformations', (resolvedProperties?.transformations ?? []).filter((op) => shouldShowOperation(op, 'transformation')), 'transformation')}
         </div>
         
-        <ReferenceList references={allReferences} bind:anchorElement={referencesSection} />
+        <ReferenceList references={allReferences} catalog={graphData.references} bind:anchorElement={referencesSection} />
       </div>
     {:else}
       <div class="welcome-message">

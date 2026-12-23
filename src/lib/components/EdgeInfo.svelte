@@ -220,7 +220,7 @@
     }
 
     // Sort by global reference number
-    refs.sort((a, b) => (getGlobalRefNumber(a.id) ?? Infinity) - (getGlobalRefNumber(b.id) ?? Infinity));
+    refs.sort((a, b) => (getGlobalRefNumber(a.id, graphData.references) ?? Infinity) - (getGlobalRefNumber(b.id, graphData.references) ?? Infinity));
 
     return refs;
   });
@@ -422,8 +422,8 @@
                   {parts.prefix}{#if relation.assumption}{' '}assuming <MathText text={formatAssumptionForMathText(relation.assumption)} className="inline" />{/if}{parts.suffix}{#if relation.refs.length}{' '}{#each relation.refs as refId}<button 
                       class="ref-badge"
                       onclick={scrollToReferences}
-                      title={`View reference ${getGlobalRefNumber(refId) ?? '?'}`}
-                    >[{getGlobalRefNumber(refId) ?? '?'}]</button>{/each}{/if}
+                      title={`View reference ${getGlobalRefNumber(refId, graphData.references) ?? '?'}`}
+                    >[{getGlobalRefNumber(refId, graphData.references) ?? '?'}]</button>{/each}{/if}
                 </h5>
               {/if}
               {#if !(sandboxMode && editable) && relation.status !== 'unknown-both'}
@@ -642,7 +642,7 @@
           {/if}
         </div>
         
-        <ReferenceList references={edgeReferences} bind:anchorElement={referencesSection} />
+        <ReferenceList references={edgeReferences} catalog={graphData.references} bind:anchorElement={referencesSection} />
       </div>
       
       <DynamicLegend graphData={legendGraphData} selectedEdge={selectedEdge} viewMode={viewMode} />

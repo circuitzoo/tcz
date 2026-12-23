@@ -752,7 +752,7 @@
     closeNewLanguageModal();
   }
 
-  function commitSandboxEdits(nextEdits: SandboxEdit[]): boolean {
+  function commitSandboxEdits(nextEdits: SandboxEdit[], { referenceOnly = false } = {}): boolean {
     if (nextEdits.length === 0) {
       sandboxEdits = [];
       sandboxError = null;
@@ -766,6 +766,19 @@
       return false;
     }
 
+    if (referenceOnly) {
+      const cache = currentSandboxIsHydrated ? hydratedSemanticSandboxEvaluation : null;
+      const previousGraph = cache?.ok ? cache.graphData
+        : !sandboxEdits.some(isSemanticSandboxEdit) ? initialGraphData : null;
+      if (previousGraph) {
+        // Adding a reference leaves proofs intact. Keep the editor mounted with the updated catalog.
+        hydratedSemanticSandboxEvaluation = {
+          ...evaluation,
+          graphData: { ...previousGraph, references: evaluation.graphData.references }
+        };
+        hydratedSemanticSandboxKey = JSON.stringify(nextEdits.filter(isSemanticSandboxEdit));
+      }
+    }
     sandboxEdits = nextEdits;
     sandboxError = null;
     if (!nextEdits.some(isSemanticSandboxEdit)) refreshSelectedClaimFromGraph(initialGraphData);
@@ -1058,10 +1071,10 @@
   function handleSandboxReferenceAdd(bibtex: string): string | null {
     const parsed = parseBibtex(bibtex);
     if (!parsed.id || parsed.id === 'unknown') return null;
-    const applied = handleSandboxApply({
+    const applied = commitSandboxEdits(nextSandboxEditsFor({
       kind: 'reference',
       bibtex
-    });
+    }), { referenceOnly: true });
     return applied ? parsed.id : null;
   }
 
