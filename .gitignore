@@ -39,6 +39,7 @@ lean/build
 tmp
 
 # LaTeX build artifacts
+/docs/camera-ready/
 *.aux
 *.bbl
 *.blg
