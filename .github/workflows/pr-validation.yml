@@ -34,9 +34,10 @@ jobs:
           npm test
           node scripts/contribution-import-test.mjs
 
-      - name: Check generated publication material
+      - name: Check public LaTeX exports and statistics
         run: |
-          npm run generate:publication
+          npm run generate:latex-exports
+          npm run stats -- --write-publication
           git diff --exit-code -- docs/
 
       - name: Build the production site

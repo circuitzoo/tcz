@@ -54,8 +54,10 @@ jobs:
       - name: Run LaTeX bijection round-trip
         run: npm run latex:roundtrip
 
-      - name: Regenerate publication material
-        run: npm run generate:publication
+      - name: Regenerate public LaTeX exports and statistics
+        run: |
+          npm run generate:latex-exports
+          npm run stats -- --write-publication
 
       - name: Type check
         run: npm run check

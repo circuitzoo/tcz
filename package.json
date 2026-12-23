@@ -14,7 +14,7 @@
 		"test:latex-projection": "node --import ./scripts/tsx-register.mjs scripts/latex-authored-projection-test.ts",
 		"test:latex-export": "node --import ./scripts/tsx-register.mjs scripts/latex-export-test.ts",
 		"test:canonical-dataset": "node --import ./scripts/tsx-register.mjs scripts/canonical-dataset-validation-test.ts",
-		"generate:publication": "npm run generate:latex-exports && npm run stats -- --write-publication",
+		"generate:publication": "npm run generate:latex-exports -- --camera-ready && npm run stats -- --write-publication",
 		"generate:latex-exports": "node --import ./scripts/tsx-register.mjs scripts/generate-latex-export-docs.ts",
 		"test:e2e": "node scripts/browser-release-test.mjs",
 		"test:release": "node --import ./scripts/tsx-register.mjs scripts/release-regression-test.ts",
