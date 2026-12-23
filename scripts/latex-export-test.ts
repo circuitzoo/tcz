@@ -4,6 +4,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { initialGraphData, getAllEdgeFilters, getAllLanguageFilters } from '../src/lib/data/index.js';
 import { applyFiltersWithParams, computeEffectiveFilterState } from '../src/lib/filter-utils.js';
+import { createCameraReadyLatex } from './camera-ready-latex.js';
 import {
   createLatexExport,
   renderQueriesTableLatex,
@@ -115,14 +116,14 @@ splitAssumptions.adjacencyMatrix.matrix[0][1] = {
 };
 assert.ok(renderSuccinctnessTableLatex(splitAssumptions).includes('\\ensuremath{\\not\\leq_p\\;\\leq_q^{\\ast}}'));
 
-const cameraDir = path.join(process.cwd(), 'docs', 'camera-ready');
-const cameraGraph = fs.readFileSync(path.join(cameraDir, 'main-succinctness-graph.tex'), 'utf8');
+const cameraExports = createCameraReadyLatex(initialGraphData);
+const cameraGraph = cameraExports['main-succinctness-graph.tex'];
 assert.match(cameraGraph, /\\label\{fig:graph\}/);
 assert.equal((cameraGraph.match(/\\node\[tcz export node\]/g) ?? []).length, 29);
 assert.match(cameraGraph, /\{Stealth\}-\{Bar\}\] \(tczn20\) -- \(tczn22\)/);
 assert.match(cameraGraph, /\{Bar\[sep=1pt\]Stealth\[open\]\}/);
 const cameraTables = ['queries', 'transformations', 'succinctness', 'translatability'].map((name) => {
-  const content = fs.readFileSync(path.join(cameraDir, 'appendix-' + name + '.tex'), 'utf8');
+  const content = cameraExports['appendix-' + name + '.tex'];
   assert.ok(content.includes('\\label{tab:' + name + '}'));
   assert.equal((content.match(/^\\lang(?:ref|fam)\{.+ & /gm) ?? []).length, 30);
   return content;
