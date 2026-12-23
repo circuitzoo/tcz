@@ -10961,6 +10961,12 @@
       "bibtex": "@article{Bollig_2019,\n  author  = {Bollig, Beate and Buttkus, Matthias},\n  title   = {On the Relative Succinctness of Sentential Decision Diagrams},\n  journal = {Theory of Computing Systems},\n  year    = {2019},\n  month   = {aug},\n  volume  = {63},\n  number  = {6},\n  pages   = {1250--1277},\n  issn    = {1433-0490},\n  doi     = {10.1007/s00224-018-9904-z},\n  url     = {https://doi.org/10.1007/s00224-018-9904-z}\n}"
     },
     {
+      "id": "BolligButtkus2018",
+      "title": "On the Relative Succinctness of Sentential Decision Diagrams",
+      "href": "https://arxiv.org/abs/1802.04544",
+      "bibtex": "@misc{BolligButtkus2018,\n  author        = {Beate Bollig and Matthias Buttkus},\n  title         = {On the Relative Succinctness of Sentential Decision Diagrams},\n  year          = {2018},\n  eprint        = {1802.04544},\n  archivePrefix = {arXiv},\n  primaryClass  = {cs.CC},\n  doi           = {10.48550/arXiv.1802.04544},\n  url           = {https://arxiv.org/abs/1802.04544}\n}"
+    },
+    {
       "id": "Bova_2014",
       "title": "A Strongly Exponential Separation of DNNFs from CNF Formulas",
       "href": "https://arxiv.org/abs/1411.1995",
@@ -12965,13 +12971,13 @@
           "status": "unknown-poly-quasi",
           "refs": [
             "VanDenBroeck_2015",
-            "Bollig_2019",
-            "Amarilli_2020",
             "Pipatsrisawat_Darwiche_2010",
-            "Darwiche_2001b",
-            "Beame_2015"
+            "BolligButtkus2018",
+            "Beame_2015",
+            "Amarilli_2020",
+            "Darwiche_2001b"
           ],
-          "description": "\\compilespoly{\\langref{cSDD}}{\\langref{SDD}}. \\compilespoly{\\langref{SDD}}{\\langref{d-SDNNF}}. \\compilesquasi{\\langref{d-SDNNF}}{\\langref{uOBDD}}. \\compilespoly{\\langref{uOBDD}}{\\langref{uFBDD}}. Therefore \\compilesquasi{\\langref{cSDD}}{\\langref{uFBDD}}.",
+          "description": "\\compilespoly{\\langref{cSDD}}{\\langref{SDD}}. \\compilespoly{\\langref{SDD}}{\\langref{d-SDNNF}}. \\compilespoly{\\langref{d-SDNNF}}{\\langref{d-DNNF}}. \\compilesquasi{\\langref{d-DNNF}}{\\langref{uFBDD}}. Therefore \\compilesquasi{\\langref{cSDD}}{\\langref{uFBDD}}.",
           "hidden": false,
           "derived": true,
           "origin": "derived",
@@ -12989,13 +12995,13 @@
                 "targetId": "lang_ea9b5299"
               },
               {
-                "kind": "leQ",
+                "kind": "leP",
                 "sourceId": "lang_ea9b5299",
-                "targetId": "lang_c2df8c2b"
+                "targetId": "lang_6c130090"
               },
               {
-                "kind": "leP",
-                "sourceId": "lang_c2df8c2b",
+                "kind": "leQ",
+                "sourceId": "lang_6c130090",
                 "targetId": "lang_4e62a038"
               }
             ]
@@ -13870,47 +13876,17 @@
           }
         },
         {
-          "status": "no-poly-unknown-quasi",
+          "status": "no-poly-quasi",
+          "description": "\\compilespoly{\\langfam{dec-SDNNF}{T}}{\\langfam{d-SDNNF}{T}}. \\compilespoly{\\langfam{d-SDNNF}{T}}{\\langref{d-SDNNF}}. \\compilespoly{\\langref{d-SDNNF}}{\\langref{d-DNNF}}. \\nocompilespoly{\\langfam{dec-SDNNF}{T}}{\\langref{nFBDD}}. \\compilespoly{\\langref{uFBDD}}{\\langref{nFBDD}}. If \\langref{d-DNNF} could be represented in \\langref{uFBDD} with polynomial size, this would contradict \\nocompilespoly{\\langfam{dec-SDNNF}{T}}{\\langref{nFBDD}}. Therefore \\nocompilespoly{\\langref{d-DNNF}}{\\langref{uFBDD}}.\n\nAs proved by \\citep[Proposition 1]{BolligButtkus2018}, the quasipolynomial simulation of \\citep{Beame_2015} applied to a d-DNNF yields an equivalent uFBDD.",
           "refs": [
+            "BolligButtkus2018",
+            "Beame_2015",
             "Amarilli_2020",
             "Pipatsrisawat_Darwiche_2010",
-            "Darwiche_2001b",
-            "Beame_2015"
+            "Darwiche_2001b"
           ],
-          "description": "\\compilespoly{\\langfam{dec-SDNNF}{T}}{\\langfam{d-SDNNF}{T}}. \\compilespoly{\\langfam{d-SDNNF}{T}}{\\langref{d-SDNNF}}. \\compilespoly{\\langref{d-SDNNF}}{\\langref{d-DNNF}}. \\nocompilespoly{\\langfam{dec-SDNNF}{T}}{\\langref{nFBDD}}. \\compilespoly{\\langref{uFBDD}}{\\langref{nFBDD}}. If \\langref{d-DNNF} could be represented in \\langref{uFBDD} with polynomial size, this would contradict \\nocompilespoly{\\langfam{dec-SDNNF}{T}}{\\langref{nFBDD}}. Therefore \\nocompilespoly{\\langref{d-DNNF}}{\\langref{uFBDD}}.",
-          "hidden": false,
-          "derived": true,
-          "origin": "derived",
-          "proof": {
-            "rule": "negative-obstruction",
-            "premises": [
-              {
-                "kind": "leP",
-                "sourceId": "lang_4ae03bc8",
-                "targetId": "lang_91f812d0"
-              },
-              {
-                "kind": "leP",
-                "sourceId": "lang_91f812d0",
-                "targetId": "lang_ea9b5299"
-              },
-              {
-                "kind": "leP",
-                "sourceId": "lang_ea9b5299",
-                "targetId": "lang_6c130090"
-              },
-              {
-                "kind": "notLeP",
-                "sourceId": "lang_4ae03bc8",
-                "targetId": "lang_1df07cc3"
-              },
-              {
-                "kind": "leP",
-                "sourceId": "lang_4e62a038",
-                "targetId": "lang_1df07cc3"
-              }
-            ]
-          }
+          "derived": false,
+          "origin": "authored"
         },
         {
           "status": "no-quasi",
@@ -14905,10 +14881,10 @@
           "status": "no-poly-quasi",
           "refs": [
             "Amarilli_2020",
-            "Bollig_2019",
             "Pipatsrisawat_Darwiche_2010",
-            "Darwiche_2001b",
-            "Beame_2015"
+            "BolligButtkus2018",
+            "Beame_2015",
+            "Darwiche_2001b"
           ],
           "hidden": false,
           "derived": true,
@@ -14920,7 +14896,7 @@
               "Pipatsrisawat_Darwiche_2010",
               "Darwiche_2001b",
               "Beame_2015",
-              "Bollig_2019"
+              "BolligButtkus2018"
             ],
             "derived": true,
             "origin": "derived",
@@ -14951,13 +14927,13 @@
             }
           },
           "quasiDescription": {
-            "description": "\\compilesquasi{\\langref{d-SDNNF}}{\\langref{uOBDD}}. \\compilespoly{\\langref{uOBDD}}{\\langref{uFBDD}}. Therefore \\compilesquasi{\\langref{d-SDNNF}}{\\langref{uFBDD}}.",
+            "description": "\\compilespoly{\\langref{d-SDNNF}}{\\langref{d-DNNF}}. \\compilesquasi{\\langref{d-DNNF}}{\\langref{uFBDD}}. Therefore \\compilesquasi{\\langref{d-SDNNF}}{\\langref{uFBDD}}.",
             "refs": [
-              "Bollig_2019",
-              "Amarilli_2020",
               "Pipatsrisawat_Darwiche_2010",
-              "Darwiche_2001b",
-              "Beame_2015"
+              "BolligButtkus2018",
+              "Beame_2015",
+              "Amarilli_2020",
+              "Darwiche_2001b"
             ],
             "derived": true,
             "origin": "derived",
@@ -14965,19 +14941,19 @@
               "rule": "positive-path",
               "premises": [
                 {
-                  "kind": "leQ",
+                  "kind": "leP",
                   "sourceId": "lang_ea9b5299",
-                  "targetId": "lang_c2df8c2b"
+                  "targetId": "lang_6c130090"
                 },
                 {
-                  "kind": "leP",
-                  "sourceId": "lang_c2df8c2b",
+                  "kind": "leQ",
+                  "sourceId": "lang_6c130090",
                   "targetId": "lang_4e62a038"
                 }
               ]
             }
           },
-          "description": "Polynomial size lower bound.\n\\compilespoly{\\langfam{dec-SDNNF}{T}}{\\langfam{d-SDNNF}{T}}. \\compilespoly{\\langfam{d-SDNNF}{T}}{\\langref{d-SDNNF}}. \\nocompilespoly{\\langfam{dec-SDNNF}{T}}{\\langref{nFBDD}}. \\compilespoly{\\langref{uFBDD}}{\\langref{nFBDD}}. If \\langref{d-SDNNF} could be represented in \\langref{uFBDD} with polynomial size, this would contradict \\nocompilespoly{\\langfam{dec-SDNNF}{T}}{\\langref{nFBDD}}. Therefore \\nocompilespoly{\\langref{d-SDNNF}}{\\langref{uFBDD}}.\n\nQuasipolynomial size upper bound.\n\\compilesquasi{\\langref{d-SDNNF}}{\\langref{uOBDD}}. \\compilespoly{\\langref{uOBDD}}{\\langref{uFBDD}}. Therefore \\compilesquasi{\\langref{d-SDNNF}}{\\langref{uFBDD}}."
+          "description": "Polynomial size lower bound.\n\\compilespoly{\\langfam{dec-SDNNF}{T}}{\\langfam{d-SDNNF}{T}}. \\compilespoly{\\langfam{d-SDNNF}{T}}{\\langref{d-SDNNF}}. \\nocompilespoly{\\langfam{dec-SDNNF}{T}}{\\langref{nFBDD}}. \\compilespoly{\\langref{uFBDD}}{\\langref{nFBDD}}. If \\langref{d-SDNNF} could be represented in \\langref{uFBDD} with polynomial size, this would contradict \\nocompilespoly{\\langfam{dec-SDNNF}{T}}{\\langref{nFBDD}}. Therefore \\nocompilespoly{\\langref{d-SDNNF}}{\\langref{uFBDD}}.\n\nQuasipolynomial size upper bound.\n\\compilespoly{\\langref{d-SDNNF}}{\\langref{d-DNNF}}. \\compilesquasi{\\langref{d-DNNF}}{\\langref{uFBDD}}. Therefore \\compilesquasi{\\langref{d-SDNNF}}{\\langref{uFBDD}}."
         },
         {
           "status": "no-poly-quasi",
@@ -15987,10 +15963,10 @@
           "status": "no-poly-quasi",
           "refs": [
             "Amarilli_2020",
-            "Bollig_2019",
             "Pipatsrisawat_Darwiche_2010",
-            "Darwiche_2001b",
-            "Beame_2015"
+            "BolligButtkus2018",
+            "Beame_2015",
+            "Darwiche_2001b"
           ],
           "hidden": false,
           "derived": true,
@@ -16002,7 +15978,7 @@
               "Pipatsrisawat_Darwiche_2010",
               "Darwiche_2001b",
               "Beame_2015",
-              "Bollig_2019"
+              "BolligButtkus2018"
             ],
             "derived": true,
             "origin": "derived",
@@ -16028,13 +16004,13 @@
             }
           },
           "quasiDescription": {
-            "description": "\\compilespoly{\\langfam{d-SDNNF}{T}}{\\langref{d-SDNNF}}. \\compilesquasi{\\langref{d-SDNNF}}{\\langref{uOBDD}}. \\compilespoly{\\langref{uOBDD}}{\\langref{uFBDD}}. Therefore \\compilesquasi{\\langfam{d-SDNNF}{T}}{\\langref{uFBDD}}.",
+            "description": "\\compilespoly{\\langfam{d-SDNNF}{T}}{\\langref{d-SDNNF}}. \\compilespoly{\\langref{d-SDNNF}}{\\langref{d-DNNF}}. \\compilesquasi{\\langref{d-DNNF}}{\\langref{uFBDD}}. Therefore \\compilesquasi{\\langfam{d-SDNNF}{T}}{\\langref{uFBDD}}.",
             "refs": [
               "Amarilli_2020",
-              "Bollig_2019",
               "Pipatsrisawat_Darwiche_2010",
-              "Darwiche_2001b",
-              "Beame_2015"
+              "BolligButtkus2018",
+              "Beame_2015",
+              "Darwiche_2001b"
             ],
             "derived": true,
             "origin": "derived",
@@ -16047,19 +16023,19 @@
                   "targetId": "lang_ea9b5299"
                 },
                 {
-                  "kind": "leQ",
+                  "kind": "leP",
                   "sourceId": "lang_ea9b5299",
-                  "targetId": "lang_c2df8c2b"
+                  "targetId": "lang_6c130090"
                 },
                 {
-                  "kind": "leP",
-                  "sourceId": "lang_c2df8c2b",
+                  "kind": "leQ",
+                  "sourceId": "lang_6c130090",
                   "targetId": "lang_4e62a038"
                 }
               ]
             }
           },
-          "description": "Polynomial size lower bound.\n\\compilespoly{\\langfam{dec-SDNNF}{T}}{\\langfam{d-SDNNF}{T}}. \\nocompilespoly{\\langfam{dec-SDNNF}{T}}{\\langref{nFBDD}}. \\compilespoly{\\langref{uFBDD}}{\\langref{nFBDD}}. If \\langfam{d-SDNNF}{T} could be represented in \\langref{uFBDD} with polynomial size, this would contradict \\nocompilespoly{\\langfam{dec-SDNNF}{T}}{\\langref{nFBDD}}. Therefore \\nocompilespoly{\\langfam{d-SDNNF}{T}}{\\langref{uFBDD}}.\n\nQuasipolynomial size upper bound.\n\\compilespoly{\\langfam{d-SDNNF}{T}}{\\langref{d-SDNNF}}. \\compilesquasi{\\langref{d-SDNNF}}{\\langref{uOBDD}}. \\compilespoly{\\langref{uOBDD}}{\\langref{uFBDD}}. Therefore \\compilesquasi{\\langfam{d-SDNNF}{T}}{\\langref{uFBDD}}."
+          "description": "Polynomial size lower bound.\n\\compilespoly{\\langfam{dec-SDNNF}{T}}{\\langfam{d-SDNNF}{T}}. \\nocompilespoly{\\langfam{dec-SDNNF}{T}}{\\langref{nFBDD}}. \\compilespoly{\\langref{uFBDD}}{\\langref{nFBDD}}. If \\langfam{d-SDNNF}{T} could be represented in \\langref{uFBDD} with polynomial size, this would contradict \\nocompilespoly{\\langfam{dec-SDNNF}{T}}{\\langref{nFBDD}}. Therefore \\nocompilespoly{\\langfam{d-SDNNF}{T}}{\\langref{uFBDD}}.\n\nQuasipolynomial size upper bound.\n\\compilespoly{\\langfam{d-SDNNF}{T}}{\\langref{d-SDNNF}}. \\compilespoly{\\langref{d-SDNNF}}{\\langref{d-DNNF}}. \\compilesquasi{\\langref{d-DNNF}}{\\langref{uFBDD}}. Therefore \\compilesquasi{\\langfam{d-SDNNF}{T}}{\\langref{uFBDD}}."
         },
         {
           "status": "no-poly-quasi",
@@ -25286,13 +25262,13 @@
           "status": "unknown-poly-quasi",
           "refs": [
             "VanDenBroeck_2015",
-            "Bollig_2019",
-            "Amarilli_2020",
             "Pipatsrisawat_Darwiche_2010",
-            "Darwiche_2001b",
-            "Beame_2015"
+            "BolligButtkus2018",
+            "Beame_2015",
+            "Amarilli_2020",
+            "Darwiche_2001b"
           ],
-          "description": "\\compilespoly{\\langref{SDD}}{\\langref{d-SDNNF}}. \\compilesquasi{\\langref{d-SDNNF}}{\\langref{uOBDD}}. \\compilespoly{\\langref{uOBDD}}{\\langref{uFBDD}}. Therefore \\compilesquasi{\\langref{SDD}}{\\langref{uFBDD}}.",
+          "description": "\\compilespoly{\\langref{SDD}}{\\langref{d-SDNNF}}. \\compilespoly{\\langref{d-SDNNF}}{\\langref{d-DNNF}}. \\compilesquasi{\\langref{d-DNNF}}{\\langref{uFBDD}}. Therefore \\compilesquasi{\\langref{SDD}}{\\langref{uFBDD}}.",
           "hidden": false,
           "derived": true,
           "origin": "derived",
@@ -25305,13 +25281,13 @@
                 "targetId": "lang_ea9b5299"
               },
               {
-                "kind": "leQ",
+                "kind": "leP",
                 "sourceId": "lang_ea9b5299",
-                "targetId": "lang_c2df8c2b"
+                "targetId": "lang_6c130090"
               },
               {
-                "kind": "leP",
-                "sourceId": "lang_c2df8c2b",
+                "kind": "leQ",
+                "sourceId": "lang_6c130090",
                 "targetId": "lang_4e62a038"
               }
             ]
@@ -26179,12 +26155,12 @@
           "refs": [
             "VanDenBroeck_2015",
             "Amarilli_2020",
-            "Bollig_2019",
             "Pipatsrisawat_Darwiche_2010",
-            "Darwiche_2001b",
-            "Beame_2015"
+            "BolligButtkus2018",
+            "Beame_2015",
+            "Darwiche_2001b"
           ],
-          "description": "\\compilespoly{\\langfam{SDD}{T}}{\\langfam{d-SDNNF}{T}}. \\compilespoly{\\langfam{d-SDNNF}{T}}{\\langref{d-SDNNF}}. \\compilesquasi{\\langref{d-SDNNF}}{\\langref{uOBDD}}. \\compilespoly{\\langref{uOBDD}}{\\langref{uFBDD}}. Therefore \\compilesquasi{\\langfam{SDD}{T}}{\\langref{uFBDD}}.",
+          "description": "\\compilespoly{\\langfam{SDD}{T}}{\\langfam{d-SDNNF}{T}}. \\compilespoly{\\langfam{d-SDNNF}{T}}{\\langref{d-SDNNF}}. \\compilespoly{\\langref{d-SDNNF}}{\\langref{d-DNNF}}. \\compilesquasi{\\langref{d-DNNF}}{\\langref{uFBDD}}. Therefore \\compilesquasi{\\langfam{SDD}{T}}{\\langref{uFBDD}}.",
           "hidden": false,
           "derived": true,
           "origin": "derived",
@@ -26202,13 +26178,13 @@
                 "targetId": "lang_ea9b5299"
               },
               {
-                "kind": "leQ",
+                "kind": "leP",
                 "sourceId": "lang_ea9b5299",
-                "targetId": "lang_c2df8c2b"
+                "targetId": "lang_6c130090"
               },
               {
-                "kind": "leP",
-                "sourceId": "lang_c2df8c2b",
+                "kind": "leQ",
+                "sourceId": "lang_6c130090",
                 "targetId": "lang_4e62a038"
               }
             ]
@@ -29108,13 +29084,14 @@
         {
           "status": "no-quasi",
           "refs": [
+            "BolligButtkus2018",
+            "Beame_2015",
             "Amarilli_2020",
-            "Bryant_1991",
-            "Sieling_Wegener_1995",
+            "Pipatsrisawat_Darwiche_2010",
             "Darwiche_2002",
-            "kahdian2027tractable"
+            "Darwiche_2001b"
           ],
-          "description": "\\compilespoly{\\langref{FBDD}}{\\langref{uFBDD}}. \\nocompilesquasi{\\langref{FBDD}}{\\langref{OBDD}}. \\compilespoly{\\langref{MODS}}{\\langfam{OBDD}{<}}. \\compilespoly{\\langfam{OBDD}{<}}{\\langref{OBDD}}. If \\langref{uFBDD} could be represented in \\langref{MODS} with quasipolynomial size, this would contradict \\nocompilesquasi{\\langref{FBDD}}{\\langref{OBDD}}. Therefore \\nocompilesquasi{\\langref{uFBDD}}{\\langref{MODS}}.",
+          "description": "\\compilesquasi{\\langref{d-DNNF}}{\\langref{uFBDD}}. \\nocompilesquasi{\\langref{d-DNNF}}{\\langref{MODS}}. If \\langref{uFBDD} could be represented in \\langref{MODS} with quasipolynomial size, this would contradict \\nocompilesquasi{\\langref{d-DNNF}}{\\langref{MODS}}. Therefore \\nocompilesquasi{\\langref{uFBDD}}{\\langref{MODS}}.",
           "hidden": false,
           "derived": true,
           "origin": "derived",
@@ -29122,24 +29099,14 @@
             "rule": "negative-obstruction",
             "premises": [
               {
-                "kind": "leP",
-                "sourceId": "lang_684b1ca7",
+                "kind": "leQ",
+                "sourceId": "lang_6c130090",
                 "targetId": "lang_4e62a038"
               },
               {
                 "kind": "notLeQ",
-                "sourceId": "lang_684b1ca7",
-                "targetId": "lang_b9d72a7c"
-              },
-              {
-                "kind": "leP",
-                "sourceId": "lang_e02902d0",
-                "targetId": "lang_d69995dd"
-              },
-              {
-                "kind": "leP",
-                "sourceId": "lang_d69995dd",
-                "targetId": "lang_b9d72a7c"
+                "sourceId": "lang_6c130090",
+                "targetId": "lang_e02902d0"
               }
             ]
           }
@@ -31812,12 +31779,12 @@
           "refs": [
             "Capelli_2026",
             "Amarilli_2020",
-            "Bollig_2019",
             "Pipatsrisawat_Darwiche_2010",
-            "Darwiche_2001b",
-            "Beame_2015"
+            "BolligButtkus2018",
+            "Beame_2015",
+            "Darwiche_2001b"
           ],
-          "description": "\\compilespoly{\\langfam{TDD}{T}}{\\langfam{d-SDNNF}{T}}. \\compilespoly{\\langfam{d-SDNNF}{T}}{\\langref{d-SDNNF}}. \\compilesquasi{\\langref{d-SDNNF}}{\\langref{uOBDD}}. \\compilespoly{\\langref{uOBDD}}{\\langref{uFBDD}}. Therefore \\compilesquasi{\\langfam{TDD}{T}}{\\langref{uFBDD}}.",
+          "description": "\\compilespoly{\\langfam{TDD}{T}}{\\langfam{d-SDNNF}{T}}. \\compilespoly{\\langfam{d-SDNNF}{T}}{\\langref{d-SDNNF}}. \\compilespoly{\\langref{d-SDNNF}}{\\langref{d-DNNF}}. \\compilesquasi{\\langref{d-DNNF}}{\\langref{uFBDD}}. Therefore \\compilesquasi{\\langfam{TDD}{T}}{\\langref{uFBDD}}.",
           "hidden": false,
           "derived": true,
           "origin": "derived",
@@ -31835,13 +31802,13 @@
                 "targetId": "lang_ea9b5299"
               },
               {
-                "kind": "leQ",
+                "kind": "leP",
                 "sourceId": "lang_ea9b5299",
-                "targetId": "lang_c2df8c2b"
+                "targetId": "lang_6c130090"
               },
               {
-                "kind": "leP",
-                "sourceId": "lang_c2df8c2b",
+                "kind": "leQ",
+                "sourceId": "lang_6c130090",
                 "targetId": "lang_4e62a038"
               }
             ]
@@ -32486,13 +32453,13 @@
           "status": "unknown-poly-quasi",
           "refs": [
             "Capelli_2026",
-            "Bollig_2019",
-            "Amarilli_2020",
             "Pipatsrisawat_Darwiche_2010",
-            "Darwiche_2001b",
-            "Beame_2015"
+            "BolligButtkus2018",
+            "Beame_2015",
+            "Amarilli_2020",
+            "Darwiche_2001b"
           ],
-          "description": "\\compilespoly{\\langref{TDD}}{\\langref{d-SDNNF}}. \\compilesquasi{\\langref{d-SDNNF}}{\\langref{uOBDD}}. \\compilespoly{\\langref{uOBDD}}{\\langref{uFBDD}}. Therefore \\compilesquasi{\\langref{TDD}}{\\langref{uFBDD}}.",
+          "description": "\\compilespoly{\\langref{TDD}}{\\langref{d-SDNNF}}. \\compilespoly{\\langref{d-SDNNF}}{\\langref{d-DNNF}}. \\compilesquasi{\\langref{d-DNNF}}{\\langref{uFBDD}}. Therefore \\compilesquasi{\\langref{TDD}}{\\langref{uFBDD}}.",
           "hidden": false,
           "derived": true,
           "origin": "derived",
@@ -32505,13 +32472,13 @@
                 "targetId": "lang_ea9b5299"
               },
               {
-                "kind": "leQ",
+                "kind": "leP",
                 "sourceId": "lang_ea9b5299",
-                "targetId": "lang_c2df8c2b"
+                "targetId": "lang_6c130090"
               },
               {
-                "kind": "leP",
-                "sourceId": "lang_c2df8c2b",
+                "kind": "leQ",
+                "sourceId": "lang_6c130090",
                 "targetId": "lang_4e62a038"
               }
             ]
@@ -33461,10 +33428,10 @@
           "status": "no-poly-quasi",
           "refs": [
             "Amarilli_2020",
-            "Beame_2013",
+            "BolligButtkus2018",
+            "Beame_2015",
             "Pipatsrisawat_Darwiche_2010",
-            "Darwiche_2001b",
-            "Beame_2015"
+            "Darwiche_2001b"
           ],
           "hidden": false,
           "derived": true,
@@ -33476,7 +33443,7 @@
               "Pipatsrisawat_Darwiche_2010",
               "Darwiche_2001b",
               "Beame_2015",
-              "Beame_2013"
+              "BolligButtkus2018"
             ],
             "derived": true,
             "origin": "derived",
@@ -33507,13 +33474,13 @@
             }
           },
           "quasiDescription": {
-            "description": "\\compilesquasi{\\langref{dec-DNNF}}{\\langref{FBDD}}. \\compilespoly{\\langref{FBDD}}{\\langref{uFBDD}}. Therefore \\compilesquasi{\\langref{dec-DNNF}}{\\langref{uFBDD}}.",
+            "description": "\\compilespoly{\\langref{dec-DNNF}}{\\langref{d-DNNF}}. \\compilesquasi{\\langref{d-DNNF}}{\\langref{uFBDD}}. Therefore \\compilesquasi{\\langref{dec-DNNF}}{\\langref{uFBDD}}.",
             "refs": [
-              "Beame_2013",
               "Amarilli_2020",
+              "BolligButtkus2018",
+              "Beame_2015",
               "Pipatsrisawat_Darwiche_2010",
-              "Darwiche_2001b",
-              "Beame_2015"
+              "Darwiche_2001b"
             ],
             "derived": true,
             "origin": "derived",
@@ -33521,19 +33488,19 @@
               "rule": "positive-path",
               "premises": [
                 {
-                  "kind": "leQ",
+                  "kind": "leP",
                   "sourceId": "lang_981b62f0",
-                  "targetId": "lang_684b1ca7"
+                  "targetId": "lang_6c130090"
                 },
                 {
-                  "kind": "leP",
-                  "sourceId": "lang_684b1ca7",
+                  "kind": "leQ",
+                  "sourceId": "lang_6c130090",
                   "targetId": "lang_4e62a038"
                 }
               ]
             }
           },
-          "description": "Polynomial size lower bound.\n\\compilespoly{\\langfam{dec-SDNNF}{T}}{\\langref{dec-SDNNF}}. \\compilespoly{\\langref{dec-SDNNF}}{\\langref{dec-DNNF}}. \\nocompilespoly{\\langfam{dec-SDNNF}{T}}{\\langref{nFBDD}}. \\compilespoly{\\langref{uFBDD}}{\\langref{nFBDD}}. If \\langref{dec-DNNF} could be represented in \\langref{uFBDD} with polynomial size, this would contradict \\nocompilespoly{\\langfam{dec-SDNNF}{T}}{\\langref{nFBDD}}. Therefore \\nocompilespoly{\\langref{dec-DNNF}}{\\langref{uFBDD}}.\n\nQuasipolynomial size upper bound.\n\\compilesquasi{\\langref{dec-DNNF}}{\\langref{FBDD}}. \\compilespoly{\\langref{FBDD}}{\\langref{uFBDD}}. Therefore \\compilesquasi{\\langref{dec-DNNF}}{\\langref{uFBDD}}."
+          "description": "Polynomial size lower bound.\n\\compilespoly{\\langfam{dec-SDNNF}{T}}{\\langref{dec-SDNNF}}. \\compilespoly{\\langref{dec-SDNNF}}{\\langref{dec-DNNF}}. \\nocompilespoly{\\langfam{dec-SDNNF}{T}}{\\langref{nFBDD}}. \\compilespoly{\\langref{uFBDD}}{\\langref{nFBDD}}. If \\langref{dec-DNNF} could be represented in \\langref{uFBDD} with polynomial size, this would contradict \\nocompilespoly{\\langfam{dec-SDNNF}{T}}{\\langref{nFBDD}}. Therefore \\nocompilespoly{\\langref{dec-DNNF}}{\\langref{uFBDD}}.\n\nQuasipolynomial size upper bound.\n\\compilespoly{\\langref{dec-DNNF}}{\\langref{d-DNNF}}. \\compilesquasi{\\langref{d-DNNF}}{\\langref{uFBDD}}. Therefore \\compilesquasi{\\langref{dec-DNNF}}{\\langref{uFBDD}}."
         },
         {
           "status": "no-quasi",
@@ -34531,10 +34498,10 @@
           "status": "no-poly-quasi",
           "refs": [
             "Amarilli_2020",
-            "Bollig_2019",
             "Pipatsrisawat_Darwiche_2010",
-            "Darwiche_2001b",
-            "Beame_2015"
+            "BolligButtkus2018",
+            "Beame_2015",
+            "Darwiche_2001b"
           ],
           "hidden": false,
           "derived": true,
@@ -34546,7 +34513,7 @@
               "Pipatsrisawat_Darwiche_2010",
               "Darwiche_2001b",
               "Beame_2015",
-              "Bollig_2019"
+              "BolligButtkus2018"
             ],
             "derived": true,
             "origin": "derived",
@@ -34572,13 +34539,13 @@
             }
           },
           "quasiDescription": {
-            "description": "\\compilespoly{\\langref{dec-SDNNF}}{\\langref{d-SDNNF}}. \\compilesquasi{\\langref{d-SDNNF}}{\\langref{uOBDD}}. \\compilespoly{\\langref{uOBDD}}{\\langref{uFBDD}}. Therefore \\compilesquasi{\\langref{dec-SDNNF}}{\\langref{uFBDD}}.",
+            "description": "\\compilespoly{\\langref{dec-SDNNF}}{\\langref{d-SDNNF}}. \\compilespoly{\\langref{d-SDNNF}}{\\langref{d-DNNF}}. \\compilesquasi{\\langref{d-DNNF}}{\\langref{uFBDD}}. Therefore \\compilesquasi{\\langref{dec-SDNNF}}{\\langref{uFBDD}}.",
             "refs": [
               "Amarilli_2020",
-              "Bollig_2019",
               "Pipatsrisawat_Darwiche_2010",
-              "Darwiche_2001b",
-              "Beame_2015"
+              "BolligButtkus2018",
+              "Beame_2015",
+              "Darwiche_2001b"
             ],
             "derived": true,
             "origin": "derived",
@@ -34591,19 +34558,19 @@
                   "targetId": "lang_ea9b5299"
                 },
                 {
-                  "kind": "leQ",
+                  "kind": "leP",
                   "sourceId": "lang_ea9b5299",
-                  "targetId": "lang_c2df8c2b"
+                  "targetId": "lang_6c130090"
                 },
                 {
-                  "kind": "leP",
-                  "sourceId": "lang_c2df8c2b",
+                  "kind": "leQ",
+                  "sourceId": "lang_6c130090",
                   "targetId": "lang_4e62a038"
                 }
               ]
             }
           },
-          "description": "Polynomial size lower bound.\n\\compilespoly{\\langfam{dec-SDNNF}{T}}{\\langref{dec-SDNNF}}. \\nocompilespoly{\\langfam{dec-SDNNF}{T}}{\\langref{nFBDD}}. \\compilespoly{\\langref{uFBDD}}{\\langref{nFBDD}}. If \\langref{dec-SDNNF} could be represented in \\langref{uFBDD} with polynomial size, this would contradict \\nocompilespoly{\\langfam{dec-SDNNF}{T}}{\\langref{nFBDD}}. Therefore \\nocompilespoly{\\langref{dec-SDNNF}}{\\langref{uFBDD}}.\n\nQuasipolynomial size upper bound.\n\\compilespoly{\\langref{dec-SDNNF}}{\\langref{d-SDNNF}}. \\compilesquasi{\\langref{d-SDNNF}}{\\langref{uOBDD}}. \\compilespoly{\\langref{uOBDD}}{\\langref{uFBDD}}. Therefore \\compilesquasi{\\langref{dec-SDNNF}}{\\langref{uFBDD}}."
+          "description": "Polynomial size lower bound.\n\\compilespoly{\\langfam{dec-SDNNF}{T}}{\\langref{dec-SDNNF}}. \\nocompilespoly{\\langfam{dec-SDNNF}{T}}{\\langref{nFBDD}}. \\compilespoly{\\langref{uFBDD}}{\\langref{nFBDD}}. If \\langref{dec-SDNNF} could be represented in \\langref{uFBDD} with polynomial size, this would contradict \\nocompilespoly{\\langfam{dec-SDNNF}{T}}{\\langref{nFBDD}}. Therefore \\nocompilespoly{\\langref{dec-SDNNF}}{\\langref{uFBDD}}.\n\nQuasipolynomial size upper bound.\n\\compilespoly{\\langref{dec-SDNNF}}{\\langref{d-SDNNF}}. \\compilespoly{\\langref{d-SDNNF}}{\\langref{d-DNNF}}. \\compilesquasi{\\langref{d-DNNF}}{\\langref{uFBDD}}. Therefore \\compilesquasi{\\langref{dec-SDNNF}}{\\langref{uFBDD}}."
         },
         {
           "status": "no-poly-quasi",
@@ -35542,10 +35509,10 @@
           "status": "no-poly-quasi",
           "refs": [
             "Amarilli_2020",
-            "Bollig_2019",
             "Pipatsrisawat_Darwiche_2010",
-            "Darwiche_2001b",
-            "Beame_2015"
+            "BolligButtkus2018",
+            "Beame_2015",
+            "Darwiche_2001b"
           ],
           "hidden": false,
           "derived": true,
@@ -35557,7 +35524,7 @@
               "Pipatsrisawat_Darwiche_2010",
               "Darwiche_2001b",
               "Beame_2015",
-              "Bollig_2019"
+              "BolligButtkus2018"
             ],
             "derived": true,
             "origin": "derived",
@@ -35578,13 +35545,13 @@
             }
           },
           "quasiDescription": {
-            "description": "\\compilespoly{\\langfam{dec-SDNNF}{T}}{\\langfam{d-SDNNF}{T}}. \\compilespoly{\\langfam{d-SDNNF}{T}}{\\langref{d-SDNNF}}. \\compilesquasi{\\langref{d-SDNNF}}{\\langref{uOBDD}}. \\compilespoly{\\langref{uOBDD}}{\\langref{uFBDD}}. Therefore \\compilesquasi{\\langfam{dec-SDNNF}{T}}{\\langref{uFBDD}}.",
+            "description": "\\compilespoly{\\langfam{dec-SDNNF}{T}}{\\langfam{d-SDNNF}{T}}. \\compilespoly{\\langfam{d-SDNNF}{T}}{\\langref{d-SDNNF}}. \\compilespoly{\\langref{d-SDNNF}}{\\langref{d-DNNF}}. \\compilesquasi{\\langref{d-DNNF}}{\\langref{uFBDD}}. Therefore \\compilesquasi{\\langfam{dec-SDNNF}{T}}{\\langref{uFBDD}}.",
             "refs": [
               "Amarilli_2020",
-              "Bollig_2019",
               "Pipatsrisawat_Darwiche_2010",
-              "Darwiche_2001b",
-              "Beame_2015"
+              "BolligButtkus2018",
+              "Beame_2015",
+              "Darwiche_2001b"
             ],
             "derived": true,
             "origin": "derived",
@@ -35602,19 +35569,19 @@
                   "targetId": "lang_ea9b5299"
                 },
                 {
-                  "kind": "leQ",
+                  "kind": "leP",
                   "sourceId": "lang_ea9b5299",
-                  "targetId": "lang_c2df8c2b"
+                  "targetId": "lang_6c130090"
                 },
                 {
-                  "kind": "leP",
-                  "sourceId": "lang_c2df8c2b",
+                  "kind": "leQ",
+                  "sourceId": "lang_6c130090",
                   "targetId": "lang_4e62a038"
                 }
               ]
             }
           },
-          "description": "Polynomial size lower bound.\n\\nocompilespoly{\\langfam{dec-SDNNF}{T}}{\\langref{nFBDD}}. \\compilespoly{\\langref{uFBDD}}{\\langref{nFBDD}}. If \\langfam{dec-SDNNF}{T} could be represented in \\langref{uFBDD} with polynomial size, this would contradict \\nocompilespoly{\\langfam{dec-SDNNF}{T}}{\\langref{nFBDD}}. Therefore \\nocompilespoly{\\langfam{dec-SDNNF}{T}}{\\langref{uFBDD}}.\n\nQuasipolynomial size upper bound.\n\\compilespoly{\\langfam{dec-SDNNF}{T}}{\\langfam{d-SDNNF}{T}}. \\compilespoly{\\langfam{d-SDNNF}{T}}{\\langref{d-SDNNF}}. \\compilesquasi{\\langref{d-SDNNF}}{\\langref{uOBDD}}. \\compilespoly{\\langref{uOBDD}}{\\langref{uFBDD}}. Therefore \\compilesquasi{\\langfam{dec-SDNNF}{T}}{\\langref{uFBDD}}."
+          "description": "Polynomial size lower bound.\n\\nocompilespoly{\\langfam{dec-SDNNF}{T}}{\\langref{nFBDD}}. \\compilespoly{\\langref{uFBDD}}{\\langref{nFBDD}}. If \\langfam{dec-SDNNF}{T} could be represented in \\langref{uFBDD} with polynomial size, this would contradict \\nocompilespoly{\\langfam{dec-SDNNF}{T}}{\\langref{nFBDD}}. Therefore \\nocompilespoly{\\langfam{dec-SDNNF}{T}}{\\langref{uFBDD}}.\n\nQuasipolynomial size upper bound.\n\\compilespoly{\\langfam{dec-SDNNF}{T}}{\\langfam{d-SDNNF}{T}}. \\compilespoly{\\langfam{d-SDNNF}{T}}{\\langref{d-SDNNF}}. \\compilespoly{\\langref{d-SDNNF}}{\\langref{d-DNNF}}. \\compilesquasi{\\langref{d-DNNF}}{\\langref{uFBDD}}. Therefore \\compilesquasi{\\langfam{dec-SDNNF}{T}}{\\langref{uFBDD}}."
         },
         {
           "status": "no-poly-quasi",
@@ -36493,13 +36460,13 @@
           "refs": [
             "Darwiche_2011",
             "VanDenBroeck_2015",
-            "Bollig_2019",
-            "Amarilli_2020",
             "Pipatsrisawat_Darwiche_2010",
-            "Darwiche_2001b",
-            "Beame_2015"
+            "BolligButtkus2018",
+            "Beame_2015",
+            "Amarilli_2020",
+            "Darwiche_2001b"
           ],
-          "description": "\\compilespoly{\\langfam{cSDD}{T}}{\\langref{cSDD}}. \\compilespoly{\\langref{cSDD}}{\\langref{SDD}}. \\compilespoly{\\langref{SDD}}{\\langref{d-SDNNF}}. \\compilesquasi{\\langref{d-SDNNF}}{\\langref{uOBDD}}. \\compilespoly{\\langref{uOBDD}}{\\langref{uFBDD}}. Therefore \\compilesquasi{\\langfam{cSDD}{T}}{\\langref{uFBDD}}.",
+          "description": "\\compilespoly{\\langfam{cSDD}{T}}{\\langref{cSDD}}. \\compilespoly{\\langref{cSDD}}{\\langref{SDD}}. \\compilespoly{\\langref{SDD}}{\\langref{d-SDNNF}}. \\compilespoly{\\langref{d-SDNNF}}{\\langref{d-DNNF}}. \\compilesquasi{\\langref{d-DNNF}}{\\langref{uFBDD}}. Therefore \\compilesquasi{\\langfam{cSDD}{T}}{\\langref{uFBDD}}.",
           "hidden": false,
           "derived": true,
           "origin": "derived",
@@ -36522,13 +36489,13 @@
                 "targetId": "lang_ea9b5299"
               },
               {
-                "kind": "leQ",
+                "kind": "leP",
                 "sourceId": "lang_ea9b5299",
-                "targetId": "lang_c2df8c2b"
+                "targetId": "lang_6c130090"
               },
               {
-                "kind": "leP",
-                "sourceId": "lang_c2df8c2b",
+                "kind": "leQ",
+                "sourceId": "lang_6c130090",
                 "targetId": "lang_4e62a038"
               }
             ]
@@ -40652,10 +40619,12 @@
         {
           "status": "no-poly",
           "refs": [
+            "BolligButtkus2018",
+            "Beame_2015",
+            "Amarilli_2020",
             "Pipatsrisawat_Darwiche_2010",
-            "Vinall-Smeeth_2024",
             "kahdian2027tractable",
-            "VanDenBroeck_2015"
+            "Darwiche_2002"
           ],
           "description": "\\nocompilespoly{\\langref{d-DNNF}}{\\langfam{OBDD}{<}}. A polynomial-time translation would produce a polynomial-size output. Therefore \\langref{d-DNNF} does not polynomially translate to \\langfam{OBDD}{<}.",
           "derived": true,
@@ -40778,10 +40747,10 @@
         {
           "status": "no-poly",
           "refs": [
+            "BolligButtkus2018",
+            "Beame_2015",
             "Amarilli_2020",
-            "Pipatsrisawat_Darwiche_2010",
-            "Darwiche_2001b",
-            "Beame_2015"
+            "Pipatsrisawat_Darwiche_2010"
           ],
           "description": "\\nocompilespoly{\\langref{d-DNNF}}{\\langref{uFBDD}}. A polynomial-time translation would produce a polynomial-size output. Therefore \\langref{d-DNNF} does not polynomially translate to \\langref{uFBDD}.",
           "derived": true,
@@ -40800,6 +40769,8 @@
         {
           "status": "no-poly",
           "refs": [
+            "BolligButtkus2018",
+            "Beame_2015",
             "Amarilli_2020",
             "Pipatsrisawat_Darwiche_2010"
           ],
@@ -40820,9 +40791,11 @@
         {
           "status": "no-poly",
           "refs": [
+            "BolligButtkus2018",
+            "Beame_2015",
+            "Amarilli_2020",
             "Pipatsrisawat_Darwiche_2010",
-            "Vinall-Smeeth_2024",
-            "VanDenBroeck_2015"
+            "Darwiche_2002"
           ],
           "description": "\\nocompilespoly{\\langref{d-DNNF}}{\\langref{OBDD}}. A polynomial-time translation would produce a polynomial-size output. Therefore \\langref{d-DNNF} does not polynomially translate to \\langref{OBDD}.",
           "derived": true,
@@ -40996,6 +40969,8 @@
         {
           "status": "no-poly",
           "refs": [
+            "BolligButtkus2018",
+            "Beame_2015",
             "Amarilli_2020",
             "Pipatsrisawat_Darwiche_2010",
             "Wegener_2000"
@@ -41396,7 +41371,7 @@
             "Pipatsrisawat_Darwiche_2010",
             "Darwiche_2001b",
             "Beame_2015",
-            "Bollig_2019"
+            "BolligButtkus2018"
           ],
           "description": "\\nocompilespoly{\\langref{d-SDNNF}}{\\langref{uFBDD}}. A polynomial-time translation would produce a polynomial-size output. Therefore \\langref{d-SDNNF} does not polynomially translate to \\langref{uFBDD}.",
           "derived": true,
@@ -42035,7 +42010,7 @@
             "Pipatsrisawat_Darwiche_2010",
             "Darwiche_2001b",
             "Beame_2015",
-            "Bollig_2019"
+            "BolligButtkus2018"
           ],
           "description": "\\nocompilespoly{\\langfam{d-SDNNF}{T}}{\\langref{uFBDD}}. A polynomial-time translation would produce a polynomial-size output. Therefore \\langfam{d-SDNNF}{T} does not polynomially translate to \\langref{uFBDD}.",
           "derived": true,
@@ -43009,9 +42984,11 @@
         {
           "status": "no-poly",
           "refs": [
+            "Darwiche_2001b",
+            "BolligButtkus2018",
+            "Beame_2015",
             "Amarilli_2020",
-            "Pipatsrisawat_Darwiche_2010",
-            "Darwiche_2001b"
+            "Pipatsrisawat_Darwiche_2010"
           ],
           "description": "\\nocompilespoly{\\langref{DNNF}}{\\langref{FBDD}}. A polynomial-time translation would produce a polynomial-size output. Therefore \\langref{DNNF} does not polynomially translate to \\langref{FBDD}.",
           "derived": true,
@@ -43053,12 +43030,13 @@
         {
           "status": "no-poly",
           "refs": [
-            "Pipatsrisawat_Darwiche_2010",
             "Darwiche_2001b",
-            "Vinall-Smeeth_2024",
+            "BolligButtkus2018",
+            "Beame_2015",
+            "Amarilli_2020",
+            "Pipatsrisawat_Darwiche_2010",
             "Darwiche_2002",
-            "kahdian2027tractable",
-            "VanDenBroeck_2015"
+            "kahdian2027tractable"
           ],
           "description": "\\nocompilespoly{\\langref{DNNF}}{\\langref{MODS}}. A polynomial-time translation would produce a polynomial-size output. Therefore \\langref{DNNF} does not polynomially translate to \\langref{MODS}.",
           "derived": true,
@@ -43133,11 +43111,13 @@
         {
           "status": "no-poly",
           "refs": [
-            "Pipatsrisawat_Darwiche_2010",
             "Darwiche_2001b",
-            "Vinall-Smeeth_2024",
+            "BolligButtkus2018",
+            "Beame_2015",
+            "Amarilli_2020",
+            "Pipatsrisawat_Darwiche_2010",
             "kahdian2027tractable",
-            "VanDenBroeck_2015"
+            "Darwiche_2002"
           ],
           "description": "\\nocompilespoly{\\langref{DNNF}}{\\langfam{OBDD}{<}}. A polynomial-time translation would produce a polynomial-size output. Therefore \\langref{DNNF} does not polynomially translate to \\langfam{OBDD}{<}.",
           "derived": true,
@@ -43265,9 +43245,11 @@
         {
           "status": "no-poly",
           "refs": [
+            "Darwiche_2001b",
+            "BolligButtkus2018",
+            "Beame_2015",
             "Amarilli_2020",
-            "Pipatsrisawat_Darwiche_2010",
-            "Darwiche_2001b"
+            "Pipatsrisawat_Darwiche_2010"
           ],
           "description": "\\nocompilespoly{\\langref{DNNF}}{\\langref{uFBDD}}. A polynomial-time translation would produce a polynomial-size output. Therefore \\langref{DNNF} does not polynomially translate to \\langref{uFBDD}.",
           "derived": true,
@@ -43286,9 +43268,11 @@
         {
           "status": "no-poly",
           "refs": [
+            "Darwiche_2001b",
+            "BolligButtkus2018",
+            "Beame_2015",
             "Amarilli_2020",
-            "Pipatsrisawat_Darwiche_2010",
-            "Darwiche_2001b"
+            "Pipatsrisawat_Darwiche_2010"
           ],
           "description": "\\nocompilespoly{\\langref{DNNF}}{\\langref{uOBDD}}. A polynomial-time translation would produce a polynomial-size output. Therefore \\langref{DNNF} does not polynomially translate to \\langref{uOBDD}.",
           "derived": true,
@@ -43307,10 +43291,12 @@
         {
           "status": "no-poly",
           "refs": [
-            "Pipatsrisawat_Darwiche_2010",
             "Darwiche_2001b",
-            "Vinall-Smeeth_2024",
-            "VanDenBroeck_2015"
+            "BolligButtkus2018",
+            "Beame_2015",
+            "Amarilli_2020",
+            "Pipatsrisawat_Darwiche_2010",
+            "Darwiche_2002"
           ],
           "description": "\\nocompilespoly{\\langref{DNNF}}{\\langref{OBDD}}. A polynomial-time translation would produce a polynomial-size output. Therefore \\langref{DNNF} does not polynomially translate to \\langref{OBDD}.",
           "derived": true,
@@ -43480,9 +43466,11 @@
         {
           "status": "no-poly",
           "refs": [
+            "Darwiche_2001b",
+            "BolligButtkus2018",
+            "Beame_2015",
             "Amarilli_2020",
             "Pipatsrisawat_Darwiche_2010",
-            "Darwiche_2001b",
             "Wegener_2000"
           ],
           "description": "\\nocompilespoly{\\langref{DNNF}}{\\langfam{uOBDD}{<}}. A polynomial-time translation would produce a polynomial-size output. Therefore \\langref{DNNF} does not polynomially translate to \\langfam{uOBDD}{<}.",
@@ -46404,10 +46392,12 @@
         {
           "status": "no-poly",
           "refs": [
-            "Amarilli_2020",
-            "Pipatsrisawat_Darwiche_2010",
             "Darwiche_2001b",
-            "Darwiche_2002"
+            "Darwiche_2002",
+            "BolligButtkus2018",
+            "Beame_2015",
+            "Amarilli_2020",
+            "Pipatsrisawat_Darwiche_2010"
           ],
           "description": "\\nocompilespoly{\\langref{NNF}}{\\langref{FBDD}}. A polynomial-time translation would produce a polynomial-size output. Therefore \\langref{NNF} does not polynomially translate to \\langref{FBDD}.",
           "derived": true,
@@ -46449,12 +46439,13 @@
         {
           "status": "no-poly",
           "refs": [
-            "Pipatsrisawat_Darwiche_2010",
             "Darwiche_2001b",
             "Darwiche_2002",
-            "Vinall-Smeeth_2024",
-            "kahdian2027tractable",
-            "VanDenBroeck_2015"
+            "BolligButtkus2018",
+            "Beame_2015",
+            "Amarilli_2020",
+            "Pipatsrisawat_Darwiche_2010",
+            "kahdian2027tractable"
           ],
           "description": "\\nocompilespoly{\\langref{NNF}}{\\langref{MODS}}. A polynomial-time translation would produce a polynomial-size output. Therefore \\langref{NNF} does not polynomially translate to \\langref{MODS}.",
           "derived": true,
@@ -46518,12 +46509,13 @@
         {
           "status": "no-poly",
           "refs": [
-            "Pipatsrisawat_Darwiche_2010",
             "Darwiche_2001b",
             "Darwiche_2002",
-            "Vinall-Smeeth_2024",
-            "kahdian2027tractable",
-            "VanDenBroeck_2015"
+            "BolligButtkus2018",
+            "Beame_2015",
+            "Amarilli_2020",
+            "Pipatsrisawat_Darwiche_2010",
+            "kahdian2027tractable"
           ],
           "description": "\\nocompilespoly{\\langref{NNF}}{\\langfam{OBDD}{<}}. A polynomial-time translation would produce a polynomial-size output. Therefore \\langref{NNF} does not polynomially translate to \\langfam{OBDD}{<}.",
           "derived": true,
@@ -46650,10 +46642,12 @@
         {
           "status": "no-poly",
           "refs": [
-            "Amarilli_2020",
-            "Pipatsrisawat_Darwiche_2010",
             "Darwiche_2001b",
-            "Darwiche_2002"
+            "Darwiche_2002",
+            "BolligButtkus2018",
+            "Beame_2015",
+            "Amarilli_2020",
+            "Pipatsrisawat_Darwiche_2010"
           ],
           "description": "\\nocompilespoly{\\langref{NNF}}{\\langref{uFBDD}}. A polynomial-time translation would produce a polynomial-size output. Therefore \\langref{NNF} does not polynomially translate to \\langref{uFBDD}.",
           "derived": true,
@@ -46672,10 +46666,12 @@
         {
           "status": "no-poly",
           "refs": [
-            "Amarilli_2020",
-            "Pipatsrisawat_Darwiche_2010",
             "Darwiche_2001b",
-            "Darwiche_2002"
+            "Darwiche_2002",
+            "BolligButtkus2018",
+            "Beame_2015",
+            "Amarilli_2020",
+            "Pipatsrisawat_Darwiche_2010"
           ],
           "description": "\\nocompilespoly{\\langref{NNF}}{\\langref{uOBDD}}. A polynomial-time translation would produce a polynomial-size output. Therefore \\langref{NNF} does not polynomially translate to \\langref{uOBDD}.",
           "derived": true,
@@ -46694,11 +46690,12 @@
         {
           "status": "no-poly",
           "refs": [
-            "Pipatsrisawat_Darwiche_2010",
             "Darwiche_2001b",
             "Darwiche_2002",
-            "Vinall-Smeeth_2024",
-            "VanDenBroeck_2015"
+            "BolligButtkus2018",
+            "Beame_2015",
+            "Amarilli_2020",
+            "Pipatsrisawat_Darwiche_2010"
           ],
           "description": "\\nocompilespoly{\\langref{NNF}}{\\langref{OBDD}}. A polynomial-time translation would produce a polynomial-size output. Therefore \\langref{NNF} does not polynomially translate to \\langref{OBDD}.",
           "derived": true,
@@ -46873,10 +46870,12 @@
         {
           "status": "no-poly",
           "refs": [
-            "Amarilli_2020",
-            "Pipatsrisawat_Darwiche_2010",
             "Darwiche_2001b",
             "Darwiche_2002",
+            "BolligButtkus2018",
+            "Beame_2015",
+            "Amarilli_2020",
+            "Pipatsrisawat_Darwiche_2010",
             "Wegener_2000"
           ],
           "description": "\\nocompilespoly{\\langref{NNF}}{\\langfam{uOBDD}{<}}. A polynomial-time translation would produce a polynomial-size output. Therefore \\langref{NNF} does not polynomially translate to \\langfam{uOBDD}{<}.",
@@ -54296,7 +54295,7 @@
             "Pipatsrisawat_Darwiche_2010",
             "Darwiche_2001b",
             "Beame_2015",
-            "Beame_2013"
+            "BolligButtkus2018"
           ],
           "description": "\\nocompilespoly{\\langref{dec-DNNF}}{\\langref{uFBDD}}. A polynomial-time translation would produce a polynomial-size output. Therefore \\langref{dec-DNNF} does not polynomially translate to \\langref{uFBDD}.",
           "derived": true,
@@ -54898,7 +54897,7 @@
             "Pipatsrisawat_Darwiche_2010",
             "Darwiche_2001b",
             "Beame_2015",
-            "Bollig_2019"
+            "BolligButtkus2018"
           ],
           "description": "\\nocompilespoly{\\langref{dec-SDNNF}}{\\langref{uFBDD}}. A polynomial-time translation would produce a polynomial-size output. Therefore \\langref{dec-SDNNF} does not polynomially translate to \\langref{uFBDD}.",
           "derived": true,
@@ -55480,7 +55479,7 @@
             "Pipatsrisawat_Darwiche_2010",
             "Darwiche_2001b",
             "Beame_2015",
-            "Bollig_2019"
+            "BolligButtkus2018"
           ],
           "description": "\\nocompilespoly{\\langfam{dec-SDNNF}{T}}{\\langref{uFBDD}}. A polynomial-time translation would produce a polynomial-size output. Therefore \\langfam{dec-SDNNF}{T} does not polynomially translate to \\langref{uFBDD}.",
           "derived": true,

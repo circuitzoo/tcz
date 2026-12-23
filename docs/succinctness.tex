@@ -162,6 +162,17 @@ The $ANY_n$ function $\bigvee_{i=1}^nx_i$ can be represented in $O(n)$ as a \lan
 \end{succinctnessclaim}
 
 \begin{succinctnessclaim}
+\source{\langref{d-DNNF}}
+\target{\langref{uFBDD}}
+\status{\nopolyquasi}
+\begin{description}
+\compilespoly{\langfam{dec-SDNNF}{T}}{\langfam{d-SDNNF}{T}}. \compilespoly{\langfam{d-SDNNF}{T}}{\langref{d-SDNNF}}. \compilespoly{\langref{d-SDNNF}}{\langref{d-DNNF}}. \nocompilespoly{\langfam{dec-SDNNF}{T}}{\langref{nFBDD}}. \compilespoly{\langref{uFBDD}}{\langref{nFBDD}}. If \langref{d-DNNF} could be represented in \langref{uFBDD} with polynomial size, this would contradict \nocompilespoly{\langfam{dec-SDNNF}{T}}{\langref{nFBDD}}. Therefore \nocompilespoly{\langref{d-DNNF}}{\langref{uFBDD}}.
+
+As proved by \citep[Proposition 1]{BolligButtkus2018}, the quasipolynomial simulation of \citep{Beame_2015} applied to a d-DNNF yields an equivalent uFBDD.
+\end{description}
+\end{succinctnessclaim}
+
+\begin{succinctnessclaim}
 \source{\langref{d-SDNNF}}
 \target{\langref{d-DNNF}}
 \status{\poly}
